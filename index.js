@@ -3,16 +3,85 @@ export default {
   async fetch(request, env) {
     const supabaseUrl = (env.SUPABASE_URL || "").replace(/\/$/, "");
     const supabaseKey = env.SUPABASE_PUBLISHABLE_KEY || "";
+    const url = new URL(request.url);
 
-    if (new URL(request.url).pathname === "/health") {
-      return Response.json({
-        status: "online",
-        supabaseConfigured: !!(supabaseUrl && supabaseKey)
-      });
+    // Health check
+    if (url.pathname === "/health") {
+      if (!supabaseUrl || !supabaseKey) {
+        return Response.json({
+          status: "online",
+          supabaseConfigured: false
+        });
+      }
+
+      try {
+        const test = await fetch(supabaseUrl + "/auth/v1/health", {
+          headers: { apikey: supabaseKey }
+        });
+
+        return Response.json({
+          status: "online",
+          supabaseConfigured: true,
+          supabaseResponse: test.status
+        });
+      } catch (error) {
+        return Response.json({
+          status: "online",
+          supabaseConfigured: true,
+          connectionError: error.message
+        });
+      }
     }
 
     if (!supabaseUrl || !supabaseKey) {
-      return new Response("Supabase configuration is missing.", { status: 500 });
+      return new Response("Supabase configuration is missing.", {
+        status: 500
+      });
+    }
+
+    // Same-origin Supabase proxy
+    if (url.pathname.startsWith("/sb/")) {
+      const path = url.pathname.slice(3);
+
+      if (
+        !path.startsWith("auth/v1/") &&
+        !path.startsWith("rest/v1/") &&
+        !path.startsWith("storage/v1/")
+      ) {
+        return new Response("Not allowed", { status: 403 });
+      }
+
+      const target = supabaseUrl + "/" + path + url.search;
+      const headers = new Headers(request.headers);
+
+      headers.set("apikey", supabaseKey);
+      headers.delete("host");
+      headers.delete("origin");
+
+      try {
+        const response = await fetch(target, {
+          method: request.method,
+          headers,
+          body: ["GET", "HEAD"].includes(request.method)
+            ? undefined
+            : request.body,
+          redirect: "follow"
+        });
+
+        const outputHeaders = new Headers(response.headers);
+        outputHeaders.delete("content-encoding");
+        outputHeaders.delete("content-length");
+
+        return new Response(response.body, {
+          status: response.status,
+          headers: outputHeaders
+        });
+      } catch (error) {
+        return Response.json({
+          error: "Supabase connection failed",
+          message: error.message
+        }, { status: 502 });
+      }
     }
 
     const page = `<!DOCTYPE html>
@@ -93,7 +162,6 @@ footer{padding:30px;text-align:center;color:#888;border-top:1px solid #292929}
 
 <div class="panel">
 <h2>Upload New Song</h2>
-
 <label>Song title</label>
 <input id="title" placeholder="Enter song title">
 
@@ -122,7 +190,7 @@ footer{padding:30px;text-align:center;color:#888;border-top:1px solid #292929}
 <p>Song prices are displayed in Zambian Kwacha (ZMW).</p>
 <p>Planned payment methods: Airtel Money, MTN MoMo and Zamtel.</p>
 <p>Planned revenue split: 90% to you and 10% to Smoke Sounds.</p>
-<p class="notice">Payment collection, payment verification and paid downloads are not activated yet. They must be securely connected before accepting customer payments.</p>
+<p class="notice">Payment processing and paid downloads are not active yet. Secure payment verification must be connected before accepting payments.</p>
 </div>
 </section>
 </main>
@@ -130,29 +198,20 @@ footer{padding:30px;text-align:center;color:#888;border-top:1px solid #292929}
 <footer>© <span id="year"></span> Smoke Sounds. All rights reserved.</footer>
 
 <script>
-const SB_URL = "__SUPABASE_URL__";
-const SB_KEY = "__SUPABASE_KEY__";
-
+const SB = "/sb";
 let session = null;
 let adminArtist = null;
 
 const el = id => document.getElementById(id);
 const message = (id, value) => el(id).textContent = value;
 
-function headers(token) {
-  return {
-    apikey: SB_KEY,
-    Authorization: "Bearer " + (token || SB_KEY)
-  };
-}
-
 async function api(path, options = {}, token = null) {
-  const response = await fetch(SB_URL + path, {
+  const headers = new Headers(options.headers || {});
+  if (token) headers.set("Authorization", "Bearer " + token);
+
+  const response = await fetch(SB + path, {
     ...options,
-    headers: {
-      ...headers(token),
-      ...(options.headers || {})
-    }
+    headers
   });
 
   const data = await response.json().catch(() => ({}));
@@ -171,6 +230,7 @@ async function api(path, options = {}, token = null) {
 
 async function loadMusic() {
   const box = el("catalogue");
+  box.textContent = "Loading music...";
 
   try {
     const tracks = await api(
@@ -185,18 +245,16 @@ async function loadMusic() {
     box.innerHTML = "";
 
     tracks.forEach(track => {
-      const cover = track.cover_path
-        ? SB_URL + "/storage/v1/object/public/cover-art/" +
-          track.cover_path.split("/").map(encodeURIComponent).join("/")
-        : "";
-
       const card = document.createElement("article");
       card.className = "song";
 
       const img = document.createElement("img");
-      img.src = cover;
       img.alt = "Song cover";
-      card.appendChild(img);
+
+      if (track.cover_path) {
+        img.src = SB + "/storage/v1/object/public/cover-art/" +
+          track.cover_path.split("/").map(encodeURIComponent).join("/");
+      }
 
       const info = document.createElement("div");
       info.className = "songinfo";
@@ -215,17 +273,15 @@ async function loadMusic() {
       const buy = document.createElement("button");
       buy.textContent = "Download / Buy";
       buy.disabled = true;
-      buy.title = "Secure payment processing is being connected.";
 
       const note = document.createElement("p");
       note.className = "muted";
       note.textContent = "Secure payments coming soon";
 
       info.append(title, description, price, buy, note);
-      card.appendChild(info);
+      card.append(img, info);
       box.appendChild(card);
     });
-
   } catch (error) {
     box.textContent = "Could not load music: " + error.message;
   }
@@ -269,9 +325,7 @@ el("loginButton").onclick = async () => {
 
     if (!artists.length) {
       session = null;
-      throw new Error(
-        "Your account does not have an approved administrator profile."
-      );
+      throw new Error("Your account does not have an approved administrator profile.");
     }
 
     adminArtist = artists[0];
@@ -304,12 +358,12 @@ function safeFileName(name) {
 
 async function uploadFile(bucket, path, file) {
   const response = await fetch(
-    SB_URL + "/storage/v1/object/" + bucket + "/" +
+    SB + "/storage/v1/object/" + bucket + "/" +
     path.split("/").map(encodeURIComponent).join("/"),
     {
       method: "POST",
       headers: {
-        ...headers(session.access_token),
+        "Authorization": "Bearer " + session.access_token,
         "Content-Type": file.type || "application/octet-stream",
         "x-upsert": "false"
       },
@@ -320,9 +374,7 @@ async function uploadFile(bucket, path, file) {
   const data = await response.json().catch(() => ({}));
 
   if (!response.ok) {
-    throw new Error(
-      data.message || data.error || "File upload failed."
-    );
+    throw new Error(data.message || data.error || "File upload failed.");
   }
 }
 
@@ -342,32 +394,17 @@ el("uploadButton").onclick = async () => {
   }
 
   if (!title || !artistName || !audio || !cover) {
-    message(
-      "uploadMessage",
-      "Complete all fields and select both files."
-    );
+    message("uploadMessage", "Complete all fields and select both files.");
     return;
   }
 
-  if (
-    !audio.name.toLowerCase().endsWith(".mp3") ||
-    audio.size > 20 * 1024 * 1024
-  ) {
-    message(
-      "uploadMessage",
-      "Choose an MP3 file no larger than 20 MB."
-    );
+  if (!audio.name.toLowerCase().endsWith(".mp3") || audio.size > 20 * 1024 * 1024) {
+    message("uploadMessage", "Choose an MP3 file no larger than 20 MB.");
     return;
   }
 
-  if (
-    !cover.type.startsWith("image/") ||
-    cover.size > 5 * 1024 * 1024
-  ) {
-    message(
-      "uploadMessage",
-      "Choose an image no larger than 5 MB."
-    );
+  if (!cover.type.startsWith("image/") || cover.size > 5 * 1024 * 1024) {
+    message("uploadMessage", "Choose an image no larger than 5 MB.");
     return;
   }
 
@@ -380,20 +417,14 @@ el("uploadButton").onclick = async () => {
 
   const folder = session.user.id;
   const unique = Date.now();
-
-  const audioPath =
-    folder + "/" + unique + "-" + safeFileName(audio.name);
-
-  const coverPath =
-    folder + "/" + unique + "-" + safeFileName(cover.name);
+  const audioPath = folder + "/" + unique + "-" + safeFileName(audio.name);
+  const coverPath = folder + "/" + unique + "-" + safeFileName(cover.name);
 
   try {
     message("uploadMessage", "Uploading artwork...");
-
     await uploadFile("cover-art", coverPath, cover);
 
     message("uploadMessage", "Uploading music...");
-
     await uploadFile("music-files", audioPath, audio);
 
     message("uploadMessage", "Publishing your song...");
@@ -419,10 +450,7 @@ el("uploadButton").onclick = async () => {
       session.access_token
     );
 
-    message(
-      "uploadMessage",
-      "Success! Your song is published and available in the catalogue."
-    );
+    message("uploadMessage", "Success! Your song is published.");
 
     el("title").value = "";
     el("artistName").value = "";
@@ -440,17 +468,12 @@ el("uploadButton").onclick = async () => {
 };
 
 el("year").textContent = new Date().getFullYear();
-
 loadMusic();
 </script>
 </body>
 </html>`;
 
-    const html = page
-      .replace("__SUPABASE_URL__", JSON.stringify(supabaseUrl).slice(1, -1))
-      .replace("__SUPABASE_KEY__", JSON.stringify(supabaseKey).slice(1, -1));
-
-    return new Response(html, {
+    return new Response(page, {
       headers: {
         "Content-Type": "text/html;charset=UTF-8",
         "Cache-Control": "no-store"
