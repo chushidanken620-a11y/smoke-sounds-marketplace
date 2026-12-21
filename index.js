@@ -51,7 +51,6 @@ label{color:#ccc;font-size:14px}
 .notice{color:#e6b84b;font-size:14px;line-height:1.5}
 .status{color:#aaa;font-size:13px;margin-top:10px}
 footer{padding:30px;text-align:center;color:#888;border-top:1px solid #292929}
-a{color:#e6b84b}
 @media(max-width:500px){header{padding:16px 4%}.hero,main{padding-left:4%;padding-right:4%}}
 </style>
 </head>
@@ -88,12 +87,13 @@ a{color:#e6b84b}
 <section id="dashboard" class="hidden">
 <div class="panel">
 <h2>Smoke Sounds Admin</h2>
-<p class="muted">Upload and manage your music.</p>
+<p class="muted">Your private music management dashboard.</p>
 <button class="secondary" id="logout">Logout</button>
 </div>
 
 <div class="panel">
 <h2>Upload New Song</h2>
+
 <label>Song title</label>
 <input id="title" placeholder="Enter song title">
 
@@ -112,16 +112,17 @@ a{color:#e6b84b}
 <label>Cover artwork (maximum 5 MB)</label>
 <input id="cover" type="file" accept="image/*">
 
-<button id="uploadButton">Upload Song</button>
+<button id="uploadButton">Upload and Publish Song</button>
 <p id="uploadMessage" class="status"></p>
-<p class="notice">New uploads are submitted as pending until you approve them in Supabase.</p>
+<p class="notice">Your successfully uploaded songs are automatically published.</p>
 </div>
 
 <div class="panel">
-<h2>Payment Setup</h2>
-<p>Airtel Money, MTN MoMo and Zamtel will be supported.</p>
-<p>Song prices and payment options will appear on the public music listings. Payments must be verified before downloads are unlocked.</p>
-<p class="notice">Payment processing is not active yet. No customer should be asked to send money to an unverified number.</p>
+<h2>Payments and Earnings</h2>
+<p>Song prices are displayed in Zambian Kwacha (ZMW).</p>
+<p>Planned payment methods: Airtel Money, MTN MoMo and Zamtel.</p>
+<p>Planned revenue split: 90% to you and 10% to Smoke Sounds.</p>
+<p class="notice">Payment collection, payment verification and paid downloads are not activated yet. They must be securely connected before accepting customer payments.</p>
 </div>
 </section>
 </main>
@@ -157,7 +158,12 @@ async function api(path, options = {}, token = null) {
   const data = await response.json().catch(() => ({}));
 
   if (!response.ok) {
-    throw new Error(data.message || data.msg || data.error_description || JSON.stringify(data));
+    throw new Error(
+      data.message ||
+      data.msg ||
+      data.error_description ||
+      JSON.stringify(data)
+    );
   }
 
   return data;
@@ -180,7 +186,8 @@ async function loadMusic() {
 
     tracks.forEach(track => {
       const cover = track.cover_path
-        ? SB_URL + "/storage/v1/object/public/cover-art/" + track.cover_path.split("/").map(encodeURIComponent).join("/")
+        ? SB_URL + "/storage/v1/object/public/cover-art/" +
+          track.cover_path.split("/").map(encodeURIComponent).join("/")
         : "";
 
       const card = document.createElement("article");
@@ -218,13 +225,19 @@ async function loadMusic() {
       card.appendChild(info);
       box.appendChild(card);
     });
+
   } catch (error) {
     box.textContent = "Could not load music: " + error.message;
   }
 }
 
-el("loginOpen").onclick = () => el("loginPanel").classList.remove("hidden");
-el("closeLogin").onclick = () => el("loginPanel").classList.add("hidden");
+el("loginOpen").onclick = () => {
+  el("loginPanel").classList.remove("hidden");
+};
+
+el("closeLogin").onclick = () => {
+  el("loginPanel").classList.add("hidden");
+};
 
 el("loginButton").onclick = async () => {
   const button = el("loginButton");
@@ -232,35 +245,45 @@ el("loginButton").onclick = async () => {
   message("loginMessage", "Signing in...");
 
   try {
-    const result = await api("/auth/v1/token?grant_type=password", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        email: el("email").value.trim(),
-        password: el("password").value
-      })
-    });
+    const result = await api(
+      "/auth/v1/token?grant_type=password",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: el("email").value.trim(),
+          password: el("password").value
+        })
+      }
+    );
 
     session = result;
-    const userId = result.user.id;
 
     const artists = await api(
       "/rest/v1/artists?select=id,stage_name,status&user_id=eq." +
-      encodeURIComponent(userId) + "&status=eq.approved",
+      encodeURIComponent(result.user.id) +
+      "&status=eq.approved",
       {},
       result.access_token
     );
 
     if (!artists.length) {
       session = null;
-      throw new Error("This account does not have an approved administrator artist profile.");
+      throw new Error(
+        "Your account does not have an approved administrator profile."
+      );
     }
 
     adminArtist = artists[0];
+
     el("loginPanel").classList.add("hidden");
     el("dashboard").classList.remove("hidden");
-    message("loginMessage", "");
-    window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
+
+    window.scrollTo({
+      top: document.body.scrollHeight,
+      behavior: "smooth"
+    });
+
   } catch (error) {
     message("loginMessage", error.message);
   } finally {
@@ -295,13 +318,17 @@ async function uploadFile(bucket, path, file) {
   );
 
   const data = await response.json().catch(() => ({}));
+
   if (!response.ok) {
-    throw new Error(data.message || data.error || "File upload failed.");
+    throw new Error(
+      data.message || data.error || "File upload failed."
+    );
   }
 }
 
 el("uploadButton").onclick = async () => {
   const button = el("uploadButton");
+
   const title = el("title").value.trim();
   const artistName = el("artistName").value.trim();
   const description = el("description").value.trim();
@@ -315,64 +342,96 @@ el("uploadButton").onclick = async () => {
   }
 
   if (!title || !artistName || !audio || !cover) {
-    message("uploadMessage", "Please complete all fields and select both files.");
+    message(
+      "uploadMessage",
+      "Complete all fields and select both files."
+    );
     return;
   }
 
-  if (!audio.name.toLowerCase().endsWith(".mp3") || audio.size > 20 * 1024 * 1024) {
-    message("uploadMessage", "Choose an MP3 file no larger than 20 MB.");
+  if (
+    !audio.name.toLowerCase().endsWith(".mp3") ||
+    audio.size > 20 * 1024 * 1024
+  ) {
+    message(
+      "uploadMessage",
+      "Choose an MP3 file no larger than 20 MB."
+    );
     return;
   }
 
-  if (!cover.type.startsWith("image/") || cover.size > 5 * 1024 * 1024) {
-    message("uploadMessage", "Choose an image no larger than 5 MB.");
+  if (
+    !cover.type.startsWith("image/") ||
+    cover.size > 5 * 1024 * 1024
+  ) {
+    message(
+      "uploadMessage",
+      "Choose an image no larger than 5 MB."
+    );
     return;
   }
 
   if (!Number.isFinite(price) || price < 5) {
-    message("uploadMessage", "The minimum song price is K5.");
+    message("uploadMessage", "Minimum song price is K5.");
     return;
   }
 
   button.disabled = true;
-  message("uploadMessage", "Uploading artwork...");
 
   const folder = session.user.id;
   const unique = Date.now();
-  const audioPath = folder + "/" + unique + "-" + safeFileName(audio.name);
-  const coverPath = folder + "/" + unique + "-" + safeFileName(cover.name);
+
+  const audioPath =
+    folder + "/" + unique + "-" + safeFileName(audio.name);
+
+  const coverPath =
+    folder + "/" + unique + "-" + safeFileName(cover.name);
 
   try {
+    message("uploadMessage", "Uploading artwork...");
+
     await uploadFile("cover-art", coverPath, cover);
+
     message("uploadMessage", "Uploading music...");
 
     await uploadFile("music-files", audioPath, audio);
 
-    message("uploadMessage", "Saving song details...");
+    message("uploadMessage", "Publishing your song...");
 
-    await api("/rest/v1/tracks", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Prefer": "return=minimal"
+    await api(
+      "/rest/v1/tracks",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Prefer": "return=minimal"
+        },
+        body: JSON.stringify({
+          artist_id: adminArtist.id,
+          title: title,
+          description: artistName + " — " + description,
+          price_zmw: price,
+          audio_path: audioPath,
+          cover_path: coverPath,
+          status: "published"
+        })
       },
-      body: JSON.stringify({
-        artist_id: adminArtist.id,
-        title: title,
-        description: artistName + " — " + description,
-        price_zmw: price,
-        audio_path: audioPath,
-        cover_path: coverPath,
-        status: "pending"
-      })
-    }, session.access_token);
+      session.access_token
+    );
 
-    message("uploadMessage", "Upload successful! Your song is pending approval.");
+    message(
+      "uploadMessage",
+      "Success! Your song is published and available in the catalogue."
+    );
+
     el("title").value = "";
     el("artistName").value = "";
     el("description").value = "";
     el("audio").value = "";
     el("cover").value = "";
+
+    await loadMusic();
+
   } catch (error) {
     message("uploadMessage", "Upload error: " + error.message);
   } finally {
@@ -381,6 +440,7 @@ el("uploadButton").onclick = async () => {
 };
 
 el("year").textContent = new Date().getFullYear();
+
 loadMusic();
 </script>
 </body>
