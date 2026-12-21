@@ -13,9 +13,7 @@ export default {
     }
 
     if (!supabaseUrl || !supabaseKey) {
-      return new Response("Smoke Sounds configuration is incomplete.", {
-        status: 500
-      });
+      return new Response("Smoke Sounds configuration is incomplete.", { status: 500 });
     }
 
     const page = `<!DOCTYPE html>
@@ -103,7 +101,6 @@ footer{text-align:center;padding:30px;color:#888;border-top:1px solid #292929}
   <h2 class="gold">Join Smoke Sounds</h2>
   <p class="muted">Create an account or sign in.</p>
   <div id="authMessage" class="notice hidden"></div>
-
   <div id="authForms">
     <div id="signupForm">
       <h3>Create an account</h3>
@@ -135,7 +132,6 @@ footer{text-align:center;padding:30px;color:#888;border-top:1px solid #292929}
   <div id="userArea" class="hidden">
     <h3 id="welcomeMessage"></h3>
     <p class="muted">Your Smoke Sounds account is active.</p>
-
     <div id="artistApplication">
       <hr>
       <h3>Become an artist</h3>
@@ -153,24 +149,14 @@ footer{text-align:center;padding:30px;color:#888;border-top:1px solid #292929}
       <hr>
       <h2 class="gold">Artist Dashboard</h2>
       <p id="artistWelcome" class="muted"></p>
-
       <div class="cards">
-        <div class="card">
-          <p class="muted">Songs uploaded</p>
-          <div class="stat" id="songCount">0</div>
-        </div>
-        <div class="card">
-          <p class="muted">Recorded artist earnings</p>
-          <div class="stat" id="earningsTotal">K0.00</div>
-        </div>
+        <div class="card"><p class="muted">Songs uploaded</p><div class="stat" id="songCount">0</div></div>
+        <div class="card"><p class="muted">Recorded artist earnings</p><div class="stat" id="earningsTotal">K0.00</div></div>
       </div>
-
       <p class="small">Earnings show recorded entries only. Payment processing and artist payouts are not active yet.</p>
-
       <hr>
       <h3>Upload new music</h3>
       <div id="uploadMessage" class="notice hidden"></div>
-
       <form id="uploadForm">
         <label>Song title</label>
         <input id="songTitle" required maxlength="120" placeholder="Enter song title">
@@ -185,7 +171,6 @@ footer{text-align:center;padding:30px;color:#888;border-top:1px solid #292929}
         <button id="uploadButton" type="submit">Upload song</button>
         <p class="small">Your song will be submitted for review before it appears in the public catalogue.</p>
       </form>
-
       <hr>
       <h3>My Music</h3>
       <div id="myTracks" class="cards"><p class="muted">Your uploaded songs will appear here.</p></div>
@@ -228,6 +213,291 @@ function showUploadMessage(message) {
 function showAuth() {
   document.getElementById("authSection").classList.remove("hidden");
   document.getElementById("authSection").scrollIntoView({behavior:"smooth"});
+}
+function switchForm(type) {
+  hideMessage();
+  document.getElementById("signupForm").classList.toggle("hidden", type !== "signup");
+  document.getElementById("loginForm").classList.toggle("hidden", type !== "login");
+}
+
+async function supabaseRequest(path, method, body, token) {
+  const options = {
+    method:method,
+    headers:{
+      "apikey":SUPABASE_KEY,
+      "Authorization":"Bearer " + (token || SUPABASE_KEY),
+      "Content-Type":"application/json"
+    }
+  };
+  if (body !== undefined && body !== null) options.body = JSON.stringify(body);
+
+  const response = await fetch(SUPABASE_URL + path, options);
+  const raw = await response.text();
+  let data = {};
+  try { data = raw ? JSON.parse(raw) : {}; }
+  catch(error) { data = {message:raw}; }
+
+  if (!response.ok) {
+    throw new Error(data.message || data.msg || data.error_description || data.error || "Request failed. Please try again.");
+  }
+  return data;
+}
+
+function setLoggedIn(user, token) {
+  currentUser = user;
+  accessToken = token;
+  sessionStorage.setItem("ss_access_token", token);
+  document.getElementById("authForms").classList.add("hidden");
+  document.getElementById("userArea").classList.remove("hidden");
+  document.getElementById("welcomeMessage").textContent =
+    "Welcome, " + ((user.user_metadata && user.user_metadata.display_name) || user.email || "Listener") + "!";
+  document.getElementById("accountButton").textContent = "My account";
+  hideMessage();
+  loadAccountArea();
+}
+
+document.getElementById("register").addEventListener("submit", async function(event) {
+  event.preventDefault();
+  const button = this.querySelector("button");
+  button.disabled = true;
+  try {
+    const data = await supabaseRequest("/auth/v1/signup", "POST", {
+      email:document.getElementById("signupEmail").value.trim(),
+      password:document.getElementById("signupPassword").value,
+      data:{display_name:document.getElementById("displayName").value.trim()}
+    });
+    if (data.session && data.user) {
+      setLoggedIn(data.user, data.session.access_token);
+      showMessage("Your account has been created successfully!");
+    } else {
+      showMessage("Registration successful! Check your email to confirm your account, then sign in.");
+      switchForm("login");
+    }
+  } catch(error) {
+    showMessage(error.message);
+  } finally {
+    button.disabled = false;
+  }
+});
+
+document.getElementById("login").addEventListener("submit", async function(event) {
+  event.preventDefault();
+  const button = this.querySelector("button");
+  button.disabled = true;
+  try {
+    const data = await supabaseRequest("/auth/v1/token?grant_type=password", "POST", {
+      email:document.getElementById("loginEmail").value.trim(),
+      password:document.getElementById("loginPassword").value
+    });
+    setLoggedIn(data.user, data.access_token);
+    showMessage("You are signed in successfully!");
+  } catch(error) {
+    showMessage(error.message);
+  } finally {
+    button.disabled = false;
+  }
+});
+
+document.getElementById("artistForm").addEventListener("submit", async function(event) {
+  event.preventDefault();
+  const button = this.querySelector("button");
+  button.disabled = true;
+  try {
+    await supabaseRequest("/rest/v1/artists", "POST", {
+      user_id:currentUser.id,
+      stage_name:document.getElementById("stageName").value.trim(),
+      bio:document.getElementById("artistBio").value.trim(),
+      status:"pending"
+    }, accessToken);
+    showMessage("Your artist application has been submitted and is awaiting approval.");
+    this.reset();
+    await loadAccountArea();
+  } catch(error) {
+    showMessage("Application could not be submitted: " + error.message);
+  } finally {
+    button.disabled = false;
+  }
+});
+
+async function loadAccountArea() {
+  if (!currentUser || !accessToken) return;
+  const application = document.getElementById("artistApplication");
+  const dashboard = document.getElementById("artistDashboard");
+  application.classList.add("hidden");
+  dashboard.classList.add("hidden");
+
+  try {
+    const artists = await supabaseRequest(
+      "/rest/v1/artists?select=id,user_id,stage_name,status&user_id=eq." +
+      encodeURIComponent(currentUser.id) + "&limit=1",
+      "GET", null, accessToken
+    );
+
+    if (!artists || !artists.length) {
+      currentArtist = null;
+      application.classList.remove("hidden");
+      return;
+    }
+
+    currentArtist = artists[0];
+    if (currentArtist.status === "approved") {
+      dashboard.classList.remove("hidden");
+      document.getElementById("artistWelcome").textContent =
+        "Welcome to your artist workspace, " + currentArtist.stage_name + ".";
+      await loadMyTracks();
+      await loadEarnings();
+    } else {
+      showMessage("Your artist application is currently " + currentArtist.status + ". Dashboard access requires approval.");
+    }
+  } catch(error) {
+    showMessage("Could not load your artist profile: " + error.message);
+  }
+}
+
+async function uploadStorageFile(bucket, path, file) {
+  const encodedPath = path.split("/").map(encodeURIComponent).join("/");
+  const response = await fetch(
+    SUPABASE_URL + "/storage/v1/object/" + bucket + "/" + encodedPath,
+    {
+      method:"POST",
+      headers:{
+        "apikey":SUPABASE_KEY,
+        "Authorization":"Bearer " + accessToken,
+        "Content-Type":file.type || "application/octet-stream",
+        "x-upsert":"false"
+      },
+      body:file
+    }
+  );
+
+  const raw = await response.text();
+  let data = {};
+  try { data = raw ? JSON.parse(raw) : {}; }
+  catch(error) { data = {message:raw}; }
+  if (!response.ok) throw new Error(data.message || data.error || "File upload failed.");
+  return data;
+}
+
+document.getElementById("uploadForm").addEventListener("submit", async function(event) {
+  event.preventDefault();
+  const button = document.getElementById("uploadButton");
+  const title = document.getElementById("songTitle").value.trim();
+  const description = document.getElementById("songDescription").value.trim();
+  const price = Number(document.getElementById("songPrice").value);
+  const audio = document.getElementById("audioFile").files[0];
+  const cover = document.getElementById("coverFile").files[0];
+
+  if (!currentArtist || currentArtist.status !== "approved") {
+    showUploadMessage("Your artist account must be approved before uploading.");
+    return;
+  }
+  if (!title || !audio || !cover) {
+    showUploadMessage("Please complete the required fields and select both files.");
+    return;
+  }
+  if (!Number.isFinite(price) || price < 5) {
+    showUploadMessage("The minimum song price is K5.");
+    return;
+  }
+  if (audio.size > 20 * 1024 * 1024 || !audio.name.toLowerCase().endsWith(".mp3")) {
+    showUploadMessage("Please choose an MP3 file no larger than 20 MB.");
+    return;
+  }
+  if (cover.size > 5 * 1024 * 1024 || !["image/jpeg","image/png","image/webp"].includes(cover.type)) {
+    showUploadMessage("Artwork must be JPG, PNG or WEBP and no larger than 5 MB.");
+    return;
+  }
+
+  button.disabled = true;
+  showUploadMessage("Uploading your music and artwork. Please wait...");
+  let audioUploaded = false;
+
+  try {
+    const folder = currentUser.id + "/" + crypto.randomUUID();
+    const safeAudioName = audio.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+    const safeCoverName = cover.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+    const audioPath = folder + "/" + safeAudioName;
+    const coverPath = folder + "/" + safeCoverName;
+
+    await uploadStorageFile("music-files", audioPath, audio);
+    audioUploaded = true;
+    await uploadStorageFile("cover-art", coverPath, cover);
+
+    await supabaseRequest("/rest/v1/tracks", "POST", {
+      artist_id:currentArtist.id,
+      title:title,
+      description:description,
+      price_zmw:price,
+      audio_path:audioPath,
+      cover_path:coverPath,
+      status:"pending"
+    }, accessToken);
+
+    showUploadMessage("Upload successful! Your song is now awaiting review.");
+    this.reset();
+    await loadMyTracks();
+  } catch(error) {
+    let message = "Upload could not be completed: " + error.message;
+    if (audioUploaded) message += " Your audio file may already be stored. Check My Music before trying again.";
+    showUploadMessage(message);
+  } finally {
+    button.disabled = false;
+  }
+});
+
+function publicCoverUrl(path) {
+  if (!path) return "";
+  return SUPABASE_URL + "/storage/v1/object/public/cover-art/" +
+    path.split("/").map(encodeURIComponent).join("/");
+}
+
+async function loadMyTracks() {
+  const container = document.getElementById("myTracks");
+  container.replaceChildren();
+  try {
+    const tracks = await supabaseRequest(
+      "/rest/v1/tracks?select=id,title,description,price_zmw,status,cover_path&artist_id=eq." +
+      encodeURIComponent(currentArtist.id) + "&order=created_at.desc",
+      "GET", null, accessToken
+    );
+
+    document.getElementById("songCount").textContent = String(tracks.length);
+    if (!tracks.length) {
+      container.innerHTML = '<p class="empty">You have not uploaded any songs yet.</p>';
+      return;
+    }
+
+    tracks.forEach(function(track) {
+      const card = document.createElement("div");
+      card.className = "track";
+
+      if (track.cover_path) {
+        const img = document.createElement("img");
+        img.src = publicCoverUrl(track.cover_path);
+        img.alt = "Cover artwork";
+        card.appendChild(img);
+      }
+
+      const title = document.createElement("h3");
+      title.textContent = track.title;
+      const price = document.createElement("p");
+      price.textContent = "Price: K" + Number(track.price_zmw).toFixed(2);
+      const status = document.createElement("div");
+      status.className = "track-status";
+      status.textContent = "Status: " + track.status;
+      card.append(title, price, status);
+      container.appendChild(card);
+    });
+  } catch(error) {
+    container.textContent = "Could not load your songs: " + error.message;
+  }
+}
+
+async function loadEarnings() {
+  try {
+    const rows = await supabaseRequest(
+      "/rest/v1/earnings?select=amount_zmw&artist_id=eq." +
+      encodeURIComponent(currentArtist.id) + scrollIntoView({behavior:"smooth"});
 }
 function switchForm(type) {
   hideMessage();
