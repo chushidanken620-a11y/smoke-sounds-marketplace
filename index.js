@@ -41,7 +41,7 @@ export default {
 
     // Same-origin Supabase proxy
     if (url.pathname.startsWith("/sb/")) {
-      const path = url.pathname.slice(3);
+      const path = url.pathname.slice(4);
 
       if (
         !path.startsWith("auth/v1/") &&
@@ -205,23 +205,41 @@ let adminArtist = null;
 const el = id => document.getElementById(id);
 const message = (id, value) => el(id).textContent = value;
 
+// Improved API error reporting
 async function api(path, options = {}, token = null) {
   const headers = new Headers(options.headers || {});
-  if (token) headers.set("Authorization", "Bearer " + token);
+
+  if (token) {
+    headers.set("Authorization", "Bearer " + token);
+  }
 
   const response = await fetch(SB + path, {
     ...options,
     headers
   });
 
-  const data = await response.json().catch(() => ({}));
+  const raw = await response.text();
+  let data;
+
+  try {
+    data = raw ? JSON.parse(raw) : {};
+  } catch {
+    data = { response: raw };
+  }
 
   if (!response.ok) {
     throw new Error(
-      data.message ||
-      data.msg ||
-      data.error_description ||
-      JSON.stringify(data)
+      "HTTP " + response.status + ": " +
+      (
+        data.message ||
+        data.msg ||
+        data.error_description ||
+        data.error ||
+        data.details ||
+        data.response ||
+        raw ||
+        "Unknown error"
+      )
     );
   }
 
@@ -282,6 +300,7 @@ async function loadMusic() {
       card.append(img, info);
       box.appendChild(card);
     });
+
   } catch (error) {
     box.textContent = "Could not load music: " + error.message;
   }
@@ -371,10 +390,20 @@ async function uploadFile(bucket, path, file) {
     }
   );
 
-  const data = await response.json().catch(() => ({}));
+  const raw = await response.text();
+  let data;
+
+  try {
+    data = raw ? JSON.parse(raw) : {};
+  } catch {
+    data = { response: raw };
+  }
 
   if (!response.ok) {
-    throw new Error(data.message || data.error || "File upload failed.");
+    throw new Error(
+      "HTTP " + response.status + ": " +
+      (data.message || data.error || data.response || raw || "File upload failed.")
+    );
   }
 }
 
