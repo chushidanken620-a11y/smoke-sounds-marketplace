@@ -1,14 +1,11 @@
 
 export default {
   async fetch(request, env) {
-    const rawUrl = env?.SUPABASE_URL || "";
-    const rawKey = env?.SUPABASE_PUBLISHABLE_KEY || "";
-
-    const supabaseUrl = String(rawUrl).trim().replace(/\/+$/, "");
-    const supabaseKey = String(rawKey).trim();
+    const supabaseUrl = String(env?.SUPABASE_URL || "").trim().replace(/\/+$/, "");
+    const supabaseKey = String(env?.SUPABASE_PUBLISHABLE_KEY || "").trim();
     const url = new URL(request.url);
 
-    // Diagnostic health check
+    // Health diagnostics
     if (url.pathname === "/health") {
       const diagnostics = {
         status: "online",
@@ -40,21 +37,18 @@ export default {
         return Response.json({
           ...diagnostics,
           connectionError: error.message
-        }, {
-          headers: { "Cache-Control": "no-store" }
-        });
+        }, { status: 502 });
       }
-    }
-
-    if (!supabaseUrl || !supabaseKey) {
-      return new Response(
-        "Supabase configuration is missing. Check /health for diagnostics.",
-        { status: 500 }
-      );
     }
 
     // Supabase proxy
     if (url.pathname.startsWith("/sb/")) {
+      if (!supabaseUrl || !supabaseKey) {
+        return Response.json({ error: "Supabase configuration is missing." }, {
+          status: 500
+        });
+      }
+
       const path = url.pathname.slice(4);
 
       if (
@@ -96,6 +90,13 @@ export default {
           message: error.message
         }, { status: 502 });
       }
+    }
+
+    if (!supabaseUrl || !supabaseKey) {
+      return new Response(
+        "Supabase configuration is missing. Check /health.",
+        { status: 500 }
+      );
     }
 
     const page = `<!DOCTYPE html>
@@ -190,7 +191,7 @@ footer{padding:30px;text-align:center;color:#888;border-top:1px solid #292929}
 <input id="cover" type="file" accept="image/*">
 <button id="uploadButton">Upload and Publish Song</button>
 <p id="uploadMessage" class="status"></p>
-<p class="notice">Your successfully uploaded songs are automatically published.</p>
+<p class="notice">Successfully uploaded songs are automatically published.</p>
 </div>
 
 <div class="panel">
@@ -211,12 +212,16 @@ let session = null;
 let adminArtist = null;
 
 const el = id => document.getElementById(id);
-const message = (id, value) => el(id).textContent = value;
+const message = (id, value) => {
+  el(id).textContent = value;
+};
 
 async function api(path, options = {}, token = null) {
   const headers = new Headers(options.headers || {});
 
-  if (token) headers.set("Authorization", "Bearer " + token);
+  if (token) {
+    headers.set("Authorization", "Bearer " + token);
+  }
 
   const response = await fetch(SB + path, {
     ...options,
@@ -260,7 +265,7 @@ async function loadMusic() {
       "/rest/v1/tracks?select=id,title,description,price_zmw,cover_path,status&status=eq.published&order=created_at.desc"
     );
 
-    if (!tracks.length) {
+    if (!Array.isArray(tracks) || !tracks.length) {
       box.textContent = "No music published yet. Check back soon!";
       return;
     }
@@ -305,7 +310,6 @@ async function loadMusic() {
       card.append(img, info);
       box.appendChild(card);
     });
-
   } catch (error) {
     box.textContent = "Could not load music: " + error.message;
   }
@@ -361,7 +365,6 @@ el("loginButton").onclick = async () => {
       top: document.body.scrollHeight,
       behavior: "smooth"
     });
-
   } catch (error) {
     message("loginMessage", error.message);
   } finally {
@@ -493,190 +496,6 @@ el("uploadButton").onclick = async () => {
     el("cover").value = "";
 
     await loadMusic();
-
-  } catch (error) {
-    message("uploadMessage", "Upload error: " + error.message);
-  } finally {
-    button.disabled = false;
-  }
-};
-
-el("year").textContent = new Date().getFullYear();
-loadMusic();
-</script>
-</body>
-</html>`;
-
-    return new Response(page, {
-      headers: {
-        "Content-Type": "text/html;charset=UTF-8",
-        "Cache-Control": "no-store"
-      }
-    });
-  }
-};
-word: el("password").value
-        })
-      }
-    );
-
-    session = result;
-
-    const artists = await api(
-      "/rest/v1/artists?select=id,stage_name,status&user_id=eq." +
-      encodeURIComponent(result.user.id) +
-      "&status=eq.approved",
-      {},
-      result.access_token
-    );
-
-    if (!artists.length) {
-      session = null;
-      throw new Error("Your account does not have an approved administrator profile.");
-    }
-
-    adminArtist = artists[0];
-
-    el("loginPanel").classList.add("hidden");
-    el("dashboard").classList.remove("hidden");
-
-    window.scrollTo({
-      top: document.body.scrollHeight,
-      behavior: "smooth"
-    });
-
-  } catch (error) {
-    message("loginMessage", error.message);
-  } finally {
-    button.disabled = false;
-  }
-};
-
-el("logout").onclick = () => {
-  session = null;
-  adminArtist = null;
-  el("dashboard").classList.add("hidden");
-  message("loginMessage", "You have logged out.");
-};
-
-function safeFileName(name) {
-  return name.replace(/[^a-zA-Z0-9._-]/g, "_");
-}
-
-async function uploadFile(bucket, path, file) {
-  const response = await fetch(
-    SB + "/storage/v1/object/" + bucket + "/" +
-    path.split("/").map(encodeURIComponent).join("/"),
-    {
-      method: "POST",
-      headers: {
-        "Authorization": "Bearer " + session.access_token,
-        "Content-Type": file.type || "application/octet-stream",
-        "x-upsert": "false"
-      },
-      body: file
-    }
-  );
-
-  const raw = await response.text();
-  let data;
-
-  try {
-    data = raw ? JSON.parse(raw) : {};
-  } catch {
-    data = { response: raw };
-  }
-
-  if (!response.ok) {
-    throw new Error(
-      "HTTP " + response.status + ": " +
-      (data.message || data.error || data.response || raw || "File upload failed.")
-    );
-  }
-}
-
-el("uploadButton").onclick = async () => {
-  const button = el("uploadButton");
-
-  const title = el("title").value.trim();
-  const artistName = el("artistName").value.trim();
-  const description = el("description").value.trim();
-  const price = Number(el("price").value);
-  const audio = el("audio").files[0];
-  const cover = el("cover").files[0];
-
-  if (!session || !adminArtist) {
-    message("uploadMessage", "Please log in first.");
-    return;
-  }
-
-  if (!title || !artistName || !audio || !cover) {
-    message("uploadMessage", "Complete all fields and select both files.");
-    return;
-  }
-
-  if (!audio.name.toLowerCase().endsWith(".mp3") || audio.size > 20 * 1024 * 1024) {
-    message("uploadMessage", "Choose an MP3 file no larger than 20 MB.");
-    return;
-  }
-
-  if (!cover.type.startsWith("image/") || cover.size > 5 * 1024 * 1024) {
-    message("uploadMessage", "Choose an image no larger than 5 MB.");
-    return;
-  }
-
-  if (!Number.isFinite(price) || price < 5) {
-    message("uploadMessage", "Minimum song price is K5.");
-    return;
-  }
-
-  button.disabled = true;
-
-  const folder = session.user.id;
-  const unique = Date.now();
-  const audioPath = folder + "/" + unique + "-" + safeFileName(audio.name);
-  const coverPath = folder + "/" + unique + "-" + safeFileName(cover.name);
-
-  try {
-    message("uploadMessage", "Uploading artwork...");
-    await uploadFile("cover-art", coverPath, cover);
-
-    message("uploadMessage", "Uploading music...");
-    await uploadFile("music-files", audioPath, audio);
-
-    message("uploadMessage", "Publishing your song...");
-
-    await api(
-      "/rest/v1/tracks",
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Prefer": "return=minimal"
-        },
-        body: JSON.stringify({
-          artist_id: adminArtist.id,
-          title: title,
-          description: artistName + " — " + description,
-          price_zmw: price,
-          audio_path: audioPath,
-          cover_path: coverPath,
-          status: "published"
-        })
-      },
-      session.access_token
-    );
-
-    message("uploadMessage", "Success! Your song is published.");
-
-    el("title").value = "";
-    el("artistName").value = "";
-    el("description").value = "";
-    el("audio").value = "";
-    el("cover").value = "";
-
-    await loadMusic();
-
   } catch (error) {
     message("uploadMessage", "Upload error: " + error.message);
   } finally {
