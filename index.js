@@ -1,8 +1,23 @@
 
 export default {
   async fetch(request, env) {
-    const supabaseUrl = env.SUPABASE_URL || "";
+    const supabaseUrl = (env.SUPABASE_URL || "").replace(/\/$/, "");
     const supabaseKey = env.SUPABASE_PUBLISHABLE_KEY || "";
+
+    const url = new URL(request.url);
+
+    if (url.pathname === "/health") {
+      return Response.json({
+        status: "online",
+        supabaseConfigured: Boolean(supabaseUrl && supabaseKey)
+      });
+    }
+
+    if (!supabaseUrl || !supabaseKey) {
+      return new Response("Smoke Sounds configuration is incomplete.", {
+        status: 500
+      });
+    }
 
     const page = `<!DOCTYPE html>
 <html lang="en">
@@ -11,7 +26,8 @@ export default {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#101010">
 <title>Smoke Sounds | Zambian Music Marketplace</title>
-<meta name="description" content="Discover Zambian music and support independent artists.">
+<meta name="description" content="Discover Zambian music, support independent artists and explore new sounds.">
+
 <style>
 :root {
   --gold:#e5b84b;
@@ -19,51 +35,139 @@ export default {
   --panel:#1b1b1b;
   --muted:#aaa;
 }
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:white;font-family:Arial,sans-serif}
-header{padding:18px 6%;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #292929;gap:12px}
-.logo{font-size:23px;font-weight:900}
-.logo span,.gold{color:var(--gold)}
-nav{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
-nav a{color:white;text-decoration:none;font-size:14px}
-button{background:var(--gold);color:#111;border:0;border-radius:7px;padding:12px 17px;font-weight:bold;cursor:pointer}
-button.secondary{background:transparent;border:1px solid var(--gold);color:var(--gold)}
-button:disabled{opacity:.5;cursor:wait}
-.hero{padding:75px 8%;text-align:center;background:radial-gradient(ellipse at top,#493713 0%,#17140e 35%,#101010 75%)}
-.tag{color:var(--gold);letter-spacing:3px;font-size:12px;font-weight:bold}
-.hero h1{font-size:clamp(38px,7vw,76px);margin:22px 0;line-height:1.05}
-.hero h1 span{color:var(--gold)}
-.hero p{color:#c5c5c5;max-width:600px;margin:0 auto 28px;line-height:1.7}
-section{padding:48px 7%}
-.section-title{font-size:28px;margin-bottom:10px}
-.section-subtitle{color:var(--muted);margin-bottom:25px}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px}
-.card,.panel,.track{background:var(--panel);padding:22px;border:1px solid #303030;border-radius:12px}
-.card h3{color:var(--gold)}
-.card p,.muted{color:var(--muted);line-height:1.6}
-.panel{max-width:720px;margin:20px auto}
-input,textarea{display:block;width:100%;padding:13px;margin:10px 0 17px;border:1px solid #444;border-radius:7px;background:#111;color:white;font:inherit}
-textarea{min-height:90px;resize:vertical}
-label{color:#ddd;font-size:13px}
-.hidden{display:none!important}
-.notice{padding:13px;margin:13px 0;border-radius:7px;background:#302817;color:var(--gold);line-height:1.5}
-.track{padding:17px}
-.track p{color:var(--muted)}
-.track img{width:100%;max-height:180px;object-fit:cover;border-radius:8px;margin-bottom:10px}
-.track-status{font-size:12px;color:var(--gold);text-transform:uppercase}
-.stat{font-size:26px;font-weight:bold;color:var(--gold)}
-hr{border:0;border-top:1px solid #333;margin:25px 0}
-footer{text-align:center;padding:30px;color:#888;border-top:1px solid #292929}
-.small{font-size:12px;color:#999}
-@media(max-width:600px){
- header{padding:15px 4%;align-items:flex-start}
- nav{gap:9px}
- nav a{font-size:12px}
- .hero{padding:55px 5%}
- section{padding:35px 5%}
+* { box-sizing:border-box; }
+body {
+  margin:0;
+  background:var(--bg);
+  color:white;
+  font-family:Arial,sans-serif;
+}
+header {
+  padding:18px 6%;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  border-bottom:1px solid #292929;
+  gap:12px;
+}
+.logo { font-size:23px;font-weight:900; }
+.logo span,.gold { color:var(--gold); }
+nav { display:flex;gap:14px;align-items:center;flex-wrap:wrap; }
+nav a { color:white;text-decoration:none;font-size:14px; }
+button {
+  background:var(--gold);
+  color:#111;
+  border:0;
+  border-radius:7px;
+  padding:12px 17px;
+  font-weight:bold;
+  cursor:pointer;
+}
+button.secondary {
+  background:transparent;
+  border:1px solid var(--gold);
+  color:var(--gold);
+}
+button:disabled { opacity:.5;cursor:wait; }
+.hero {
+  padding:75px 8%;
+  text-align:center;
+  background:radial-gradient(ellipse at top,#493713 0%,#17140e 35%,#101010 75%);
+}
+.tag {
+  color:var(--gold);
+  letter-spacing:3px;
+  font-size:12px;
+  font-weight:bold;
+}
+.hero h1 {
+  font-size:clamp(38px,7vw,76px);
+  margin:22px 0;
+  line-height:1.05;
+}
+.hero h1 span { color:var(--gold); }
+.hero p {
+  color:#c5c5c5;
+  max-width:600px;
+  margin:0 auto 28px;
+  line-height:1.7;
+}
+section { padding:48px 7%; }
+.section-title { font-size:28px;margin-bottom:10px; }
+.section-subtitle { color:var(--muted);margin-bottom:25px; }
+.cards {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+  gap:18px;
+}
+.card,.panel,.track {
+  background:var(--panel);
+  padding:22px;
+  border:1px solid #303030;
+  border-radius:12px;
+}
+.card h3 { color:var(--gold); }
+.card p,.muted { color:var(--muted);line-height:1.6; }
+.panel { max-width:850px;margin:20px auto; }
+input,textarea {
+  display:block;
+  width:100%;
+  padding:13px;
+  margin:10px 0 17px;
+  border:1px solid #444;
+  border-radius:7px;
+  background:#111;
+  color:white;
+  font:inherit;
+}
+input[type=file] { font-size:13px; }
+textarea { min-height:90px;resize:vertical; }
+label { color:#ddd;font-size:13px; }
+.hidden { display:none!important; }
+.notice {
+  padding:13px;
+  margin:13px 0;
+  border-radius:7px;
+  background:#302817;
+  color:var(--gold);
+  line-height:1.5;
+  overflow-wrap:anywhere;
+}
+.track { padding:17px; }
+.track p { color:var(--muted); }
+.track img {
+  width:100%;
+  max-height:180px;
+  object-fit:cover;
+  border-radius:8px;
+  margin-bottom:10px;
+}
+.track-status {
+  font-size:12px;
+  color:var(--gold);
+  text-transform:uppercase;
+}
+.stat { font-size:26px;font-weight:bold;color:var(--gold); }
+hr { border:0;border-top:1px solid #333;margin:25px 0; }
+footer {
+  text-align:center;
+  padding:30px;
+  color:#888;
+  border-top:1px solid #292929;
+}
+.small { font-size:12px;color:#999;line-height:1.5; }
+.empty { color:var(--muted); }
+@media(max-width:600px) {
+  header { padding:15px 4%;align-items:flex-start; }
+  nav { gap:9px; }
+  nav a { font-size:12px; }
+  .hero { padding:55px 5%; }
+  section { padding:35px 5%; }
+  .panel { padding:17px; }
 }
 </style>
 </head>
+
 <body>
 
 <header>
@@ -78,7 +182,7 @@ footer{text-align:center;padding:30px;color:#888;border-top:1px solid #292929}
 <div class="hero">
   <div class="tag">THE HOME OF ZAMBIAN MUSIC</div>
   <h1>Discover Music.<br><span>Support Artists.</span></h1>
-  <p>Your music, your price, your platform. Discover amazing Zambian talent and support artists directly through Smoke Sounds.</p>
+  <p>Your music, your price, your platform. Discover amazing Zambian talent and support artists through Smoke Sounds.</p>
   <button onclick="document.getElementById('music').scrollIntoView({behavior:'smooth'})">Explore Music</button>
   <button class="secondary" onclick="showAuth()">Join Smoke Sounds</button>
 </div>
@@ -87,7 +191,10 @@ footer{text-align:center;padding:30px;color:#888;border-top:1px solid #292929}
   <h2 class="section-title">Explore the Music</h2>
   <p class="section-subtitle">Discover your next favourite sound.</p>
   <div id="catalogue" class="cards">
-    <div class="card"><h3>Music coming soon</h3><p>Our artists are getting ready to bring you their music.</p></div>
+    <div class="card">
+      <h3>Music coming soon</h3>
+      <p>Our artists are getting ready to bring you their music.</p>
+    </div>
   </div>
 </section>
 
@@ -95,9 +202,18 @@ footer{text-align:center;padding:30px;color:#888;border-top:1px solid #292929}
   <h2 class="section-title">For the Artists</h2>
   <p class="section-subtitle">Your talent deserves a platform.</p>
   <div class="cards">
-    <div class="card"><h3>Upload your music</h3><p>Share your songs with listeners across Zambia and beyond.</p></div>
-    <div class="card"><h3>Set your price</h3><p>Choose your own song price, starting from K5.</p></div>
-    <div class="card"><h3>Earn from your music</h3><p>Our planned revenue model gives artists 90% and Smoke Sounds 10% of eligible sales.</p></div>
+    <div class="card">
+      <h3>Upload your music</h3>
+      <p>Share your songs with listeners across Zambia and beyond.</p>
+    </div>
+    <div class="card">
+      <h3>Set your price</h3>
+      <p>Choose your own song price, starting from K5.</p>
+    </div>
+    <div class="card">
+      <h3>Earn from your music</h3>
+      <p>Our planned revenue model gives artists 90% and Smoke Sounds 10% of eligible sales.</p>
+    </div>
   </div>
   <div style="text-align:center;margin-top:25px">
     <button onclick="showAuth()">Become an Artist</button>
@@ -116,13 +232,19 @@ footer{text-align:center;padding:30px;color:#888;border-top:1px solid #292929}
         <form id="register">
           <label>Your name</label>
           <input id="displayName" required placeholder="Your full name">
+
           <label>Email address</label>
           <input id="signupEmail" type="email" required placeholder="Email address">
+
           <label>Password</label>
           <input id="signupPassword" type="password" minlength="6" required placeholder="At least 6 characters">
+
           <button type="submit">Create account</button>
         </form>
-        <p class="muted">Already registered? <a href="#" class="gold" onclick="switchForm('login');return false">Sign in</a></p>
+        <p class="muted">
+          Already registered?
+          <a href="#" class="gold" onclick="switchForm('login');return false">Sign in</a>
+        </p>
       </div>
 
       <div id="loginForm" class="hidden">
@@ -130,11 +252,16 @@ footer{text-align:center;padding:30px;color:#888;border-top:1px solid #292929}
         <form id="login">
           <label>Email address</label>
           <input id="loginEmail" type="email" required placeholder="Email address">
+
           <label>Password</label>
           <input id="loginPassword" type="password" required placeholder="Password">
+
           <button type="submit">Sign in</button>
         </form>
-        <p class="muted">New here? <a href="#" class="gold" onclick="switchForm('signup');return false">Create an account</a></p>
+        <p class="muted">
+          New here?
+          <a href="#" class="gold" onclick="switchForm('signup');return false">Create an account</a>
+        </p>
       </div>
     </div>
 
@@ -149,8 +276,10 @@ footer{text-align:center;padding:30px;color:#888;border-top:1px solid #292929}
         <form id="artistForm">
           <label>Artist or stage name</label>
           <input id="stageName" required placeholder="Your stage name">
+
           <label>Short artist biography</label>
           <textarea id="artistBio" placeholder="Tell listeners about yourself"></textarea>
+
           <button type="submit">Submit artist application</button>
         </form>
       </div>
@@ -159,14 +288,24 @@ footer{text-align:center;padding:30px;color:#888;border-top:1px solid #292929}
         <hr>
         <h2 class="gold">Artist Dashboard</h2>
         <p id="artistWelcome" class="muted"></p>
+
         <div class="cards">
-          <div class="card"><p class="muted">Songs uploaded</p><div class="stat" id="songCount">0</div></div>
-          <div class="card"><p class="muted">Recorded artist earnings</p><div class="stat" id="earningsTotal">K0.00</div></div>
+          <div class="card">
+            <p class="muted">Songs uploaded</p>
+            <div class="stat" id="songCount">0</div>
+          </div>
+          <div class="card">
+            <p class="muted">Recorded artist earnings</p>
+            <div class="stat" id="earningsTotal">K0.00</div>
+          </div>
         </div>
+
+        <p class="small">Earnings show recorded entries only. No payment processing or artist payouts are active yet.</p>
 
         <hr>
         <h3>Upload new music</h3>
         <div id="uploadMessage" class="notice hidden"></div>
+
         <form id="uploadForm">
           <label>Song title</label>
           <input id="songTitle" required maxlength="120" placeholder="Enter song title">
@@ -193,6 +332,7 @@ footer{text-align:center;padding:30px;color:#888;border-top:1px solid #292929}
           <p class="muted">Your uploaded songs will appear here.</p>
         </div>
       </div>
+
       <hr>
       <button class="secondary" onclick="logout()">Sign out</button>
     </div>
@@ -219,67 +359,101 @@ function showMessage(message) {
   messageBox.textContent = message;
   messageBox.classList.remove("hidden");
 }
+
 function hideMessage() {
   messageBox.textContent = "";
   messageBox.classList.add("hidden");
 }
+
 function showUploadMessage(message) {
   const box = document.getElementById("uploadMessage");
   box.textContent = message;
   box.classList.remove("hidden");
 }
+
 function showAuth() {
   document.getElementById("authSection").classList.remove("hidden");
   document.getElementById("authSection").scrollIntoView({behavior:"smooth"});
 }
+
 function switchForm(type) {
   hideMessage();
-  document.getElementById("signupForm").classList.toggle("hidden",type !== "signup");
-  document.getElementById("loginForm").classList.toggle("hidden",type !== "login");
+  document.getElementById("signupForm").classList.toggle("hidden", type !== "signup");
+  document.getElementById("loginForm").classList.toggle("hidden", type !== "login");
 }
 
-async function supabaseRequest(path,method,body,token) {
-  const response = await fetch(SUPABASE_URL + path,{
+async function supabaseRequest(path, method, body, token) {
+  const options = {
     method:method,
     headers:{
       "apikey":SUPABASE_KEY,
       "Authorization":"Bearer " + (token || SUPABASE_KEY),
       "Content-Type":"application/json"
-    },
-    body:body ? JSON.stringify(body) : undefined
-  });
-  const data = await response.json().catch(function(){return {};});
-  if (!response.ok) {
-    throw new Error(data.message || data.msg || data.error_description || data.error || "Request failed.");
+    }
+  };
+
+  if (body !== undefined && body !== null) {
+    options.body = JSON.stringify(body);
   }
+
+  const response = await fetch(SUPABASE_URL + path, options);
+  const text = await response.text();
+  let data = {};
+
+  try {
+    data = text ? JSON.parse(text) : {};
+  } catch (error) {
+    data = {message:text};
+  }
+
+  if (!response.ok) {
+    throw new Error(
+      data.message ||
+      data.msg ||
+      data.error_description ||
+      data.error ||
+      "Request failed. Please try again."
+    );
+  }
+
   return data;
 }
 
-function setLoggedIn(user,token) {
+function setLoggedIn(user, token) {
   currentUser = user;
   accessToken = token;
-  sessionStorage.setItem("ss_access_token",token);
+
+  sessionStorage.setItem("ss_access_token", token);
+
   document.getElementById("authForms").classList.add("hidden");
   document.getElementById("userArea").classList.remove("hidden");
+
   document.getElementById("welcomeMessage").textContent =
     "Welcome, " + (user.user_metadata?.display_name || user.email || "Listener") + "!";
+
   document.getElementById("accountButton").textContent = "My account";
+
   hideMessage();
   loadAccountArea();
 }
 
-document.getElementById("register").addEventListener("submit",async function(event){
+document.getElementById("register").addEventListener("submit", async function(event) {
   event.preventDefault();
+
   const button = this.querySelector("button");
   button.disabled = true;
+
   try {
-    const data = await supabaseRequest("/auth/v1/signup","POST",{
+    const data = await supabaseRequest("/auth/v1/signup", "POST", {
       email:document.getElementById("signupEmail").value.trim(),
       password:document.getElementById("signupPassword").value,
-      data:{display_name:document.getElementById("displayName").value.trim()}
+      data:{
+        display_name:document.getElementById("displayName").value.trim()
+      }
     });
+
     if (data.session && data.user) {
-      setLoggedIn(data.user,data.session.access_token);
+      setLoggedIn(data.user, data.session.access_token);
       showMessage("Your account has been created successfully!");
     } else {
       showMessage("Registration successful! Check your email to confirm your account, then sign in.");
@@ -292,16 +466,23 @@ document.getElementById("register").addEventListener("submit",async function(eve
   }
 });
 
-document.getElementById("login").addEventListener("submit",async function(event){
+document.getElementById("login").addEventListener("submit", async function(event) {
   event.preventDefault();
+
   const button = this.querySelector("button");
   button.disabled = true;
+
   try {
-    const data = await supabaseRequest("/auth/v1/token?grant_type=password","POST",{
-      email:document.getElementById("loginEmail").value.trim(),
-      password:document.getElementById("loginPassword").value
-    });
-    setLoggedIn(data.user,data.access_token);
+    const data = await supabaseRequest(
+      "/auth/v1/token?grant_type=password",
+      "POST",
+      {
+        email:document.getElementById("loginEmail").value.trim(),
+        password:document.getElementById("loginPassword").value
+      }
+    );
+
+    setLoggedIn(data.user, data.access_token);
     showMessage("You are signed in successfully!");
   } catch(error) {
     showMessage(error.message);
@@ -310,22 +491,25 @@ document.getElementById("login").addEventListener("submit",async function(event)
   }
 });
 
-document.getElementById("artistForm").addEventListener("submit",async function(event){
+document.getElementById("artistForm").addEventListener("submit", async function(event) {
   event.preventDefault();
+
   const button = this.querySelector("button");
   button.disabled = true;
+
   try {
-    await supabaseRequest("/rest/v1/artists","POST",{
+    await supabaseRequest("/rest/v1/artists", "POST", {
       user_id:currentUser.id,
       stage_name:document.getElementById("stageName").value.trim(),
       bio:document.getElementById("artistBio").value.trim(),
       status:"pending"
-    },accessToken);
-    showMessage("Your artist application has been submitted. It is awaiting approval.");
+    }, accessToken);
+
+    showMessage("Your artist application has been submitted and is awaiting approval.");
     this.reset();
     await loadAccountArea();
   } catch(error) {
-    showMessage(error.message);
+    showMessage("Application could not be submitted: " + error.message);
   } finally {
     button.disabled = false;
   }
@@ -334,63 +518,96 @@ document.getElementById("artistForm").addEventListener("submit",async function(e
 async function loadAccountArea() {
   if (!currentUser || !accessToken) return;
 
-  document.getElementById("artistApplication").classList.remove("hidden");
-  document.getElementById("artistDashboard").classList.add("hidden");
+  const application = document.getElementById("artistApplication");
+  const dashboard = document.getElementById("artistDashboard");
+
+  application.classList.add("hidden");
+  dashboard.classList.add("hidden");
 
   try {
     const artists = await supabaseRequest(
       "/rest/v1/artists?select=id,user_id,stage_name,status&user_id=eq." +
       encodeURIComponent(currentUser.id) + "&limit=1",
-      "GET",null,accessToken
+      "GET",
+      null,
+      accessToken
     );
 
-    if (!artists || !artists.length) return;
+    if (!artists || !artists.length) {
+      currentArtist = null;
+      application.classList.remove("hidden");
+      return;
+    }
 
     currentArtist = artists[0];
 
     if (currentArtist.status === "approved") {
-      document.getElementById("artistApplication").classList.add("hidden");
-      document.getElementById("artistDashboard").classList.remove("hidden");
+      application.classList.add("hidden");
+      dashboard.classList.remove("hidden");
+
       document.getElementById("artistWelcome").textContent =
         "Welcome to your artist workspace, " + currentArtist.stage_name + ".";
+
       await loadMyTracks();
       await loadEarnings();
+
     } else {
-      showMessage("Your artist application is " + currentArtist.status + ". Dashboard access requires approval.");
+      application.classList.add("hidden");
+
+      showMessage(
+        "Your artist application is currently " +
+        currentArtist.status +
+        ". Dashboard access requires approval."
+      );
     }
+
   } catch(error) {
-    showMessage("Could not load artist profile: " + error.message);
+    showMessage("Could not load your artist profile: " + error.message);
   }
 }
 
-async function uploadStorageFile(bucket,path,file) {
+async function uploadStorageFile(bucket, path, file) {
+  const encodedPath = path.split("/").map(encodeURIComponent).join("/");
+
   const response = await fetch(
-    SUPABASE_URL + "/storage/v1/object/" + bucket + "/" + path.split("/").map(encodeURIComponent).join("/"),
+    SUPABASE_URL + "/storage/v1/object/" + bucket + "/" + encodedPath,
     {
       method:"POST",
       headers:{
         "apikey":SUPABASE_KEY,
         "Authorization":"Bearer " + accessToken,
-        "Content-Type":file.type,
+        "Content-Type":file.type || "application/octet-stream",
         "x-upsert":"false"
       },
       body:file
     }
   );
-  const data = await response.json().catch(function(){return {};});
+
+  const text = await response.text();
+  let data = {};
+
+  try {
+    data = text ? JSON.parse(text) : {};
+  } catch(error) {
+    data = {message:text};
+  }
+
   if (!response.ok) {
     throw new Error(data.message || data.error || "File upload failed.");
   }
+
   return data;
 }
 
-document.getElementById("uploadForm").addEventListener("submit",async function(event){
+document.getElementById("uploadForm").addEventListener("submit", async function(event) {
   event.preventDefault();
 
   const button = document.getElementById("uploadButton");
+
   const title = document.getElementById("songTitle").value.trim();
   const description = document.getElementById("songDescription").value.trim();
   const price = Number(document.getElementById("songPrice").value);
+
   const audio = document.getElementById("audioFile").files[0];
   const cover = document.getElementById("coverFile").files[0];
 
@@ -398,27 +615,33 @@ document.getElementById("uploadForm").addEventListener("submit",async function(e
     showUploadMessage("Your artist account must be approved before uploading.");
     return;
   }
+
   if (!title || !audio || !cover) {
-    showUploadMessage("Please complete all fields and select both files.");
+    showUploadMessage("Please complete the required fields and select both files.");
     return;
   }
+
   if (!Number.isFinite(price) || price < 5) {
     showUploadMessage("The minimum song price is K5.");
     return;
   }
+
   if (audio.size > 20 * 1024 * 1024) {
     showUploadMessage("Your MP3 must be no larger than 20 MB.");
     return;
   }
-  if (audio.type !== "audio/mpeg" && !audio.name.toLowerCase().endsWith(".mp3")) {
+
+  if (!audio.name.toLowerCase().endsWith(".mp3")) {
     showUploadMessage("Please select an MP3 audio file.");
     return;
   }
+
   if (cover.size > 5 * 1024 * 1024) {
     showUploadMessage("Your cover artwork must be no larger than 5 MB.");
     return;
   }
-  if (!["image/jpeg","image/png","image/webp"].includes(cover.type)) {
+
+  if (!["image/jpeg", "image/png", "image/webp"].includes(cover.type)) {
     showUploadMessage("Cover artwork must be JPG, PNG or WEBP.");
     return;
   }
@@ -426,15 +649,23 @@ document.getElementById("uploadForm").addEventListener("submit",async function(e
   button.disabled = true;
   showUploadMessage("Uploading your music and artwork. Please wait...");
 
+  let audioUploaded = false;
+
   try {
     const folder = currentUser.id + "/" + crypto.randomUUID();
-    const audioPath = folder + "/" + audio.name.replace(/[^a-zA-Z0-9._-]/g,"_");
-    const coverPath = folder + "/" + cover.name.replace(/[^a-zA-Z0-9._-]/g,"_");
 
-    await uploadStorageFile("music-files",audioPath,audio);
-    await uploadStorageFile("cover-art",coverPath,cover);
+    const safeAudioName = audio.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+    const safeCoverName = cover.name.replace(/[^a-zA-Z0-9._-]/g, "_");
 
-    await supabaseRequest("/rest/v1/tracks","POST",{
+    const audioPath = folder + "/" + safeAudioName;
+    const coverPath = folder + "/" + safeCoverName;
+
+    await uploadStorageFile("music-files", audioPath, audio);
+    audioUploaded = true;
+
+    await uploadStorageFile("cover-art", coverPath, cover);
+
+    await supabaseRequest("/rest/v1/tracks", "POST", {
       artist_id:currentArtist.id,
       title:title,
       description:description,
@@ -442,13 +673,22 @@ document.getElementById("uploadForm").addEventListener("submit",async function(e
       audio_path:audioPath,
       cover_path:coverPath,
       status:"pending"
-    },accessToken);
+    }, accessToken);
 
     showUploadMessage("Upload successful! Your song is now awaiting review.");
+
     this.reset();
     await loadMyTracks();
+
   } catch(error) {
-    showUploadMessage("Upload could not be completed: " + error.message);
+    let message = "Upload could not be completed: " + error.message;
+
+    if (audioUploaded) {
+      message += " Your audio file may already be stored. Please check My Music before trying again.";
+    }
+
+    showUploadMessage(message);
+
   } finally {
     button.disabled = false;
   }
@@ -462,78 +702,9 @@ async function loadMyTracks() {
     const tracks = await supabaseRequest(
       "/rest/v1/tracks?select=id,title,description,price_zmw,status,cover_path&artist_id=eq." +
       encodeURIComponent(currentArtist.id) + "&order=created_at.desc",
-      "GET",null,accessToken
+      "GET",
+      null,
+      accessToken
     );
 
-    document.getElementById("songCount").textContent = tracks.length;
-
-    if (!tracks.length) {
-      container.textContent = "You have not uploaded any songs yet.";
-      return;
-    }
-
-    tracks.forEach(function(track){
-      const card = document.createElement("div");
-      card.className = "track";
-
-      if (track.cover_path) {
-        const image = document.createElement("img");
-        image.alt = "Cover artwork";
-        image.src = SUPABASE_URL + "/storage/v1/object/public/cover-art/" +
-          track.cover_path.split("/").map(encodeURIComponent).join("/");
-        card.appendChild(image);
-      }
-
-      const title = document.createElement("h3");
-      title.textContent = track.title;
-
-      const price = document.createElement("p");
-      price.textContent = "Price: K" + Number(track.price_zmw).toFixed(2);
-
-      const status = document.createElement("p");
-      status.className = "track-status";
-      status.textContent = "Status: " + track.status;
-
-      card.append(title,price,status);
-      container.appendChild(card);
-    });
-  } catch(error) {
-    container.textContent = "Could not load your songs: " + error.message;
-  }
-}
-
-async function loadEarnings() {
-  try {
-    const entries = await supabaseRequest(
-      "/rest/v1/earnings?select=amount_zmw&artist_id=eq." +
-      encodeURIComponent(currentArtist.id) + "&entry_type=eq.artist_earning",
-      "GET",null,accessToken
-    );
-
-    const total = entries.reduce(function(sum,item){
-      return sum + Number(item.amount_zmw || 0);
-    },0);
-
-    document.getElementById("earningsTotal").textContent = "K" + total.toFixed(2);
-  } catch(error) {
-    document.getElementById("earningsTotal").textContent = "Unavailable";
-  }
-}
-
-async function logout() {
-  try {
-    if (accessToken) {
-      await supabaseRequest("/auth/v1/logout","POST",{},accessToken);
-    }
-  } catch(error) {}
-
-  sessionStorage.removeItem("ss_access_token");
-  accessToken = "";
-  currentUser = null;
-  currentArtist = null;
-
-  document.getElementById("userArea").classList.add("hidden");
-  document.getElementById("authForms").classList.remove("hidden");
-  document.getElementById("accountButton").textContent = "Join";
-  document.getElementById("artistDashboard").classList.add("hidden");
-  document.getElementById("artistApplication").classList.remove(
+    document.getElementById("songCount").textContent = tracks.le
