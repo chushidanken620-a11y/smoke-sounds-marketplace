@@ -107,7 +107,7 @@ export default {
 
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#080808;color:#fff;font-family:Arial,sans-serif}
+body{margin:0;background:#080808;color:#fff;font-family:Arial,sans-serif;padding-bottom:110px}
 header{padding:20px 6%;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #282828}
 .logo{font-size:25px;font-weight:900;color:#e6b84b}
 button{background:#e6b84b;color:#111;border:0;padding:12px 18px;border-radius:7px;font-weight:bold;cursor:pointer}
@@ -153,11 +153,7 @@ flex-wrap:wrap;
 margin:12px 0 18px;
 }
 .catalogue-top p{margin:0}
-.clear-button{
-background:#252525;
-color:#fff;
-padding:10px 14px;
-}
+.clear-button{background:#252525;color:#fff;padding:10px 14px}
 .empty-results{
 grid-column:1/-1;
 padding:30px;
@@ -167,10 +163,109 @@ border:1px solid #292929;
 border-radius:10px;
 color:#aaa;
 }
-@media(max-width:500px){
+.play-song{width:100%;margin-top:8px}
+.song.playing{border-color:#e6b84b}
+.song.playing .play-song{background:#252525;color:#e6b84b;border:1px solid #e6b84b}
+
+/* Sticky music player */
+.player{
+position:fixed;
+z-index:1000;
+bottom:0;
+left:0;
+right:0;
+background:#111;
+border-top:1px solid #4b3b19;
+padding:12px 5%;
+box-shadow:0 -5px 25px #0009;
+}
+.player-inner{
+max-width:1200px;
+margin:auto;
+display:grid;
+grid-template-columns:minmax(150px,1fr) minmax(180px,1.5fr) minmax(100px,1fr);
+gap:20px;
+align-items:center;
+}
+.player-song{
+display:flex;
+align-items:center;
+gap:12px;
+min-width:0;
+}
+.player-song img{
+width:55px;
+height:55px;
+object-fit:cover;
+border-radius:7px;
+background:#252525;
+}
+.player-details{min-width:0}
+.player-details strong{
+display:block;
+overflow:hidden;
+text-overflow:ellipsis;
+white-space:nowrap;
+}
+.player-details small{color:#aaa}
+.player-controls{text-align:center;min-width:0}
+.control-buttons{
+display:flex;
+justify-content:center;
+align-items:center;
+gap:15px;
+}
+.control-buttons button{
+padding:8px;
+background:transparent;
+color:white;
+font-size:20px;
+}
+.control-buttons button.main-play{
+background:#e6b84b;
+color:#111;
+border-radius:50%;
+width:38px;
+height:38px;
+padding:0;
+}
+.progress-row{
+display:flex;
+align-items:center;
+gap:9px;
+margin-top:7px;
+color:#aaa;
+font-size:11px;
+}
+.progress-row input{margin:0;padding:0;accent-color:#e6b84b}
+.player-volume{
+display:flex;
+align-items:center;
+gap:10px;
+}
+.player-volume input{margin:0;padding:0;accent-color:#e6b84b}
+.player-status{
+font-size:11px;
+color:#e6b84b;
+margin-top:5px;
+}
+footer{padding:25px 6%;color:#777;font-size:13px}
+@media(max-width:650px){
 header{padding:16px 4%}
 .hero,main{padding-left:4%;padding-right:4%}
 .search-tools{grid-template-columns:1fr}
+.player{padding:10px 12px}
+.player-inner{
+grid-template-columns:1fr auto;
+gap:8px;
+}
+.player-song{grid-column:1;grid-row:1}
+.player-controls{grid-column:1/-1;grid-row:2}
+.player-volume{grid-column:2;grid-row:1;justify-content:flex-end}
+.player-song img{width:43px;height:43px}
+.player-volume input{width:65px}
+.control-buttons{gap:20px}
+body{padding-bottom:145px}
 }
 </style>
 </head>
@@ -195,13 +290,7 @@ Explore Music
 <p class="muted">Discover music available on Smoke Sounds.</p>
 
 <div class="search-tools">
-<input
-id="musicSearch"
-type="search"
-placeholder="Search songs or artists..."
-aria-label="Search songs or artists"
->
-
+<input id="musicSearch" type="search" placeholder="Search songs or artists..." aria-label="Search songs or artists">
 <select id="musicSort" aria-label="Sort music">
 <option value="newest">Newest first</option>
 <option value="price-low">Price: Low to high</option>
@@ -238,7 +327,6 @@ aria-label="Search songs or artists"
 
 <div class="panel">
 <h2>Upload New Song</h2>
-
 <label>Song title</label>
 <input id="title" placeholder="Enter song title">
 
@@ -274,11 +362,51 @@ aria-label="Search songs or artists"
 
 <footer>© <span id="year"></span> Smoke Sounds. All rights reserved.</footer>
 
+<!-- Persistent music player -->
+<div class="player">
+<div class="player-inner">
+
+<div class="player-song">
+<img id="playerCover" alt="Now playing artwork">
+<div class="player-details">
+<strong id="playerTitle">Smoke Sounds Player</strong>
+<small id="playerArtist">Choose a song to start listening</small>
+</div>
+</div>
+
+<div class="player-controls">
+<div class="control-buttons">
+<button id="previousSong" title="Previous song">⏮</button>
+<button id="playPause" class="main-play" title="Play or pause">▶</button>
+<button id="nextSong" title="Next song">⏭</button>
+</div>
+
+<div class="progress-row">
+<span id="currentTime">0:00</span>
+<input id="progress" type="range" min="0" max="100" value="0">
+<span id="duration">0:00</span>
+</div>
+<div id="playerStatus" class="player-status">Ready to play</div>
+</div>
+
+<div class="player-volume">
+<span>🔊</span>
+<input id="volume" type="range" min="0" max="1" step="0.01" value="0.8" aria-label="Volume">
+</div>
+
+</div>
+</div>
+
+<audio id="audioPlayer" preload="none"></audio>
+
 <script>
 const SB = "/sb";
 let session = null;
 let adminArtist = null;
 let allTracks = [];
+let currentTrack = null;
+let currentTrackIndex = -1;
+let signingTrack = false;
 
 const el = id => document.getElementById(id);
 
@@ -326,6 +454,121 @@ async function api(path, options = {}, token = null) {
   return data;
 }
 
+function formatTime(seconds) {
+  if (!Number.isFinite(seconds)) return "0:00";
+
+  const minutes = Math.floor(seconds / 60);
+  const remaining = Math.floor(seconds % 60);
+
+  return minutes + ":" + String(remaining).padStart(2, "0");
+}
+
+function coverUrl(track) {
+  if (!track?.cover_path) return "";
+
+  return SB + "/storage/v1/object/public/cover-art/" +
+    track.cover_path.split("/").map(encodeURIComponent).join("/");
+}
+
+function updatePlayerDetails(track) {
+  currentTrack = track;
+
+  el("playerTitle").textContent = track.title || "Unknown song";
+
+  const description = String(track.description || "Zambian music");
+  el("playerArtist").textContent = description.split(" — ")[0];
+
+  const cover = coverUrl(track);
+
+  el("playerCover").src = cover;
+  el("playerCover").style.visibility = cover ? "visible" : "hidden";
+
+  renderMusic();
+}
+
+async function getSignedAudioUrl(track) {
+  if (!track.audio_path) {
+    throw new Error("This song does not have an audio file.");
+  }
+
+  const encodedPath = track.audio_path
+    .split("/")
+    .map(encodeURIComponent)
+    .join("/");
+
+  const result = await api(
+    "/storage/v1/object/sign/music-files/" + encodedPath,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ expiresIn: 3600 })
+    }
+  );
+
+  const signed = result.signedURL || result.signedUrl;
+
+  if (!signed) {
+    throw new Error("Could not create a secure streaming link.");
+  }
+
+  if (/^https?:\/\//i.test(signed)) {
+    return signed;
+  }
+
+  if (signed.startsWith("/storage/v1/")) {
+    return SB + signed;
+  }
+
+  if (signed.startsWith("/object/")) {
+    return SB + "/storage/v1" + signed;
+  }
+
+  if (signed.startsWith("storage/v1/")) {
+    return SB + "/" + signed;
+  }
+
+  if (signed.startsWith("object/")) {
+    return SB + "/storage/v1/" + signed;
+  }
+
+  throw new Error("Unexpected streaming link format.");
+}
+
+async function playTrack(track) {
+  if (signingTrack) return;
+
+  signingTrack = true;
+  el("playPause").disabled = true;
+  message("playerStatus", "Preparing secure stream...");
+
+  try {
+    const audio = el("audioPlayer");
+
+    if (currentTrack?.id !== track.id) {
+      audio.pause();
+      audio.removeAttribute("src");
+      audio.load();
+      updatePlayerDetails(track);
+    }
+
+    const signedUrl = await getSignedAudioUrl(track);
+
+    audio.src = signedUrl;
+    audio.load();
+
+    await audio.play();
+
+    currentTrackIndex = allTracks.findIndex(item => item.id === track.id);
+    message("playerStatus", "Now playing");
+  } catch (error) {
+    message("playerStatus", "Playback error: " + error.message);
+    el("playPause").textContent = "▶";
+  } finally {
+    signingTrack = false;
+    el("playPause").disabled = false;
+  }
+}
+
 function renderMusic() {
   const box = el("catalogue");
   const search = el("musicSearch").value.trim().toLowerCase();
@@ -371,13 +614,15 @@ function renderMusic() {
     const card = document.createElement("article");
     card.className = "song";
 
+    if (currentTrack?.id === track.id) {
+      card.classList.add("playing");
+    }
+
     const img = document.createElement("img");
     img.alt = "Song cover";
 
-    if (track.cover_path) {
-      img.src = SB + "/storage/v1/object/public/cover-art/" +
-        track.cover_path.split("/").map(encodeURIComponent).join("/");
-    }
+    const imageUrl = coverUrl(track);
+    if (imageUrl) img.src = imageUrl;
 
     const info = document.createElement("div");
     info.className = "songinfo";
@@ -393,7 +638,30 @@ function renderMusic() {
     price.className = "price";
     price.textContent = "K" + Number(track.price_zmw).toFixed(2);
 
+    const play = document.createElement("button");
+    play.className = "play-song";
+
+    play.textContent =
+      currentTrack?.id === track.id && !el("audioPlayer").paused
+        ? "Playing ♪"
+        : "▶ Play Song";
+
+    play.onclick = () => {
+      if (currentTrack?.id === track.id && !el("audioPlayer").paused) {
+        el("audioPlayer").pause();
+      } else if (currentTrack?.id === track.id && el("audioPlayer").src) {
+        el("audioPlayer").play().catch(error => {
+          message("playerStatus", error.message);
+        });
+      } else {
+        playTrack(track);
+      }
+    };
+
     const buy = document.createElement("button");
+    buy.className = "secondary";
+    buy.style.width = "100%";
+    buy.style.marginTop = "8px";
     buy.textContent = "Download / Buy";
     buy.disabled = true;
 
@@ -401,7 +669,7 @@ function renderMusic() {
     note.className = "muted";
     note.textContent = "Secure payments coming soon";
 
-    info.append(title, description, price, buy, note);
+    info.append(title, description, price, play, buy, note);
     card.append(img, info);
     box.appendChild(card);
   });
@@ -414,10 +682,17 @@ async function loadMusic() {
 
   try {
     const tracks = await api(
-      "/rest/v1/tracks?select=id,title,description,price_zmw,cover_path,status,created_at&status=eq.published&order=created_at.desc"
+      "/rest/v1/tracks?select=id,title,description,price_zmw,cover_path,audio_path,status,created_at&status=eq.published&order=created_at.desc"
     );
 
     allTracks = Array.isArray(tracks) ? tracks : [];
+
+    if (currentTrack) {
+      currentTrackIndex = allTracks.findIndex(
+        item => item.id === currentTrack.id
+      );
+    }
+
     renderMusic();
   } catch (error) {
     allTracks = [];
@@ -435,205 +710,38 @@ el("clearFilters").onclick = () => {
   renderMusic();
 };
 
-el("loginOpen").onclick = () => {
-  el("loginPanel").classList.remove("hidden");
-};
+/* Player controls */
 
-el("closeLogin").onclick = () => {
-  el("loginPanel").classList.add("hidden");
-};
+el("playPause").onclick = () => {
+  const audio = el("audioPlayer");
 
-el("loginButton").onclick = async () => {
-  const button = el("loginButton");
-  button.disabled = true;
-  message("loginMessage", "Signing in...");
+  if (!currentTrack) {
+    message("playerStatus", "Choose a song from the catalogue first.");
+    return;
+  }
 
-  try {
-    const result = await api(
-      "/auth/v1/token?grant_type=password",
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          email: el("email").value.trim(),
-          password: el("password").value
-        })
-      }
-    );
-
-    session = result;
-
-    const artists = await api(
-      "/rest/v1/artists?select=id,stage_name,status&user_id=eq." +
-      encodeURIComponent(result.user.id) +
-      "&status=eq.approved",
-      {},
-      result.access_token
-    );
-
-    if (!artists.length) {
-      session = null;
-      throw new Error("Your account does not have an approved administrator profile.");
-    }
-
-    adminArtist = artists[0];
-
-    el("loginPanel").classList.add("hidden");
-    el("dashboard").classList.remove("hidden");
-
-    window.scrollTo({
-      top: document.body.scrollHeight,
-      behavior: "smooth"
+  if (audio.paused && audio.src) {
+    audio.play().catch(error => {
+      message("playerStatus", "Playback error: " + error.message);
     });
-  } catch (error) {
-    message("loginMessage", error.message);
-  } finally {
-    button.disabled = false;
+  } else if (!audio.paused) {
+    audio.pause();
+  } else {
+    playTrack(currentTrack);
   }
 };
 
-el("logout").onclick = () => {
-  session = null;
-  adminArtist = null;
-  el("dashboard").classList.add("hidden");
-  message("loginMessage", "You have logged out.");
-};
+function playAdjacent(direction) {
+  if (!allTracks.length) return;
 
-function safeFileName(name) {
-  return name.replace(/[^a-zA-Z0-9._-]/g, "_");
-}
+  let index = currentTrackIndex;
 
-async function uploadFile(bucket, path, file) {
-  const response = await fetch(
-    SB + "/storage/v1/object/" + bucket + "/" +
-    path.split("/").map(encodeURIComponent).join("/"),
-    {
-      method: "POST",
-      headers: {
-        "Authorization": "Bearer " + session.access_token,
-        "Content-Type": file.type || "application/octet-stream",
-        "x-upsert": "false"
-      },
-      body: file
-    }
-  );
-
-  const raw = await response.text();
-  let data;
-
-  try {
-    data = raw ? JSON.parse(raw) : {};
-  } catch {
-    data = { response: raw };
+  if (index < 0 && currentTrack) {
+    index = allTracks.findIndex(track => track.id === currentTrack.id);
   }
 
-  if (!response.ok) {
-    throw new Error(
-      "HTTP " + response.status + ": " +
-      (data.message || data.error || data.response || raw || "File upload failed.")
-    );
-  }
-}
+  if (index < 0) index = direction > 0 ? -1 : 0;
 
-el("uploadButton").onclick = async () => {
-  const button = el("uploadButton");
+  const nextIndex = (index + direction + allTracks.length) % allTracks.length;
 
-  const title = el("title").value.trim();
-  const artistName = el("artistName").value.trim();
-  const description = el("description").value.trim();
-  const price = Number(el("price").value);
-  const audio = el("audio").files[0];
-  const cover = el("cover").files[0];
-
-  if (!session || !adminArtist) {
-    message("uploadMessage", "Please log in first.");
-    return;
-  }
-
-  if (!title || !artistName || !audio || !cover) {
-    message("uploadMessage", "Complete all fields and select both files.");
-    return;
-  }
-
-  if (!audio.name.toLowerCase().endsWith(".mp3") || audio.size > 20 * 1024 * 1024) {
-    message("uploadMessage", "Choose an MP3 file no larger than 20 MB.");
-    return;
-  }
-
-  if (!cover.type.startsWith("image/") || cover.size > 5 * 1024 * 1024) {
-    message("uploadMessage", "Choose an image no larger than 5 MB.");
-    return;
-  }
-
-  if (!Number.isFinite(price) || price < 5) {
-    message("uploadMessage", "Minimum song price is K5.");
-    return;
-  }
-
-  button.disabled = true;
-
-  const folder = session.user.id;
-  const unique = Date.now();
-  const audioPath = folder + "/" + unique + "-" + safeFileName(audio.name);
-  const coverPath = folder + "/" + unique + "-" + safeFileName(cover.name);
-
-  try {
-    message("uploadMessage", "Uploading artwork...");
-    await uploadFile("cover-art", coverPath, cover);
-
-    message("uploadMessage", "Uploading music...");
-    await uploadFile("music-files", audioPath, audio);
-
-    message("uploadMessage", "Publishing your song...");
-
-    await api(
-      "/rest/v1/tracks",
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Prefer": "return=minimal"
-        },
-        body: JSON.stringify({
-          artist_id: adminArtist.id,
-          title: title,
-          description: artistName + " — " + description,
-          price_zmw: price,
-          audio_path: audioPath,
-          cover_path: coverPath,
-          status: "published"
-        })
-      },
-      session.access_token
-    );
-
-    message("uploadMessage", "Success! Your song is published.");
-
-    el("title").value = "";
-    el("artistName").value = "";
-    el("description").value = "";
-    el("audio").value = "";
-    el("cover").value = "";
-
-    await loadMusic();
-  } catch (error) {
-    message("uploadMessage", "Upload error: " + error.message);
-  } finally {
-    button.disabled = false;
-  }
-};
-
-el("year").textContent = new Date().getFullYear();
-loadMusic();
-</script>
-</body>
-</html>`;
-
-    return new Response(page, {
-      headers: {
-        "Content-Type": "text/html;charset=UTF-8",
-        "Cache-Control": "no-store"
-      }
-    });
-  }
-};
+  playTrack(allTracks[n
