@@ -119,11 +119,7 @@ button.secondary{background:#252525;color:#fff}
 .hero p{color:#bbb;line-height:1.6}
 main{padding:30px 6%}
 h2{color:#e6b84b}
-input,textarea,select{
-width:100%;padding:13px;margin:7px 0 15px;
-background:#171717;color:white;border:1px solid #444;
-border-radius:6px
-}
+input,textarea,select{width:100%;padding:13px;margin:7px 0 15px;background:#171717;color:white;border:1px solid #444;border-radius:6px}
 input[type=file]{padding:10px}
 label{color:#ccc;font-size:14px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:18px}
@@ -137,128 +133,38 @@ label{color:#ccc;font-size:14px}
 .hidden{display:none!important}
 .notice{color:#e6b84b;font-size:14px;line-height:1.5}
 .status{color:#aaa;font-size:13px;margin-top:10px}
-.search-tools{
-display:grid;
-grid-template-columns:minmax(0,2fr) minmax(150px,1fr);
-gap:12px;
-margin:20px 0 10px;
-}
+.search-tools{display:grid;grid-template-columns:minmax(0,2fr) minmax(150px,1fr);gap:12px;margin:20px 0 10px}
 .search-tools input,.search-tools select{margin:0}
-.catalogue-top{
-display:flex;
-justify-content:space-between;
-align-items:center;
-gap:10px;
-flex-wrap:wrap;
-margin:12px 0 18px;
-}
+.catalogue-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0 18px}
 .catalogue-top p{margin:0}
 .clear-button{background:#252525;color:#fff;padding:10px 14px}
-.empty-results{
-grid-column:1/-1;
-padding:30px;
-text-align:center;
-background:#171717;
-border:1px solid #292929;
-border-radius:10px;
-color:#aaa;
-}
+.empty-results{grid-column:1/-1;padding:30px;text-align:center;background:#171717;border:1px solid #292929;border-radius:10px;color:#aaa}
 .play-song{width:100%;margin-top:8px}
 .song.playing{border-color:#e6b84b}
 .song.playing .play-song{background:#252525;color:#e6b84b;border:1px solid #e6b84b}
-
-/* Sticky music player */
-.player{
-position:fixed;
-z-index:1000;
-bottom:0;
-left:0;
-right:0;
-background:#111;
-border-top:1px solid #4b3b19;
-padding:12px 5%;
-box-shadow:0 -5px 25px #0009;
-}
-.player-inner{
-max-width:1200px;
-margin:auto;
-display:grid;
-grid-template-columns:minmax(150px,1fr) minmax(180px,1.5fr) minmax(100px,1fr);
-gap:20px;
-align-items:center;
-}
-.player-song{
-display:flex;
-align-items:center;
-gap:12px;
-min-width:0;
-}
-.player-song img{
-width:55px;
-height:55px;
-object-fit:cover;
-border-radius:7px;
-background:#252525;
-}
+.player{position:fixed;z-index:1000;bottom:0;left:0;right:0;background:#111;border-top:1px solid #4b3b19;padding:12px 5%;box-shadow:0 -5px 25px #0009}
+.player-inner{max-width:1200px;margin:auto;display:grid;grid-template-columns:minmax(150px,1fr) minmax(180px,1.5fr) minmax(100px,1fr);gap:20px;align-items:center}
+.player-song{display:flex;align-items:center;gap:12px;min-width:0}
+.player-song img{width:55px;height:55px;object-fit:cover;border-radius:7px;background:#252525}
 .player-details{min-width:0}
-.player-details strong{
-display:block;
-overflow:hidden;
-text-overflow:ellipsis;
-white-space:nowrap;
-}
+.player-details strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .player-details small{color:#aaa}
 .player-controls{text-align:center;min-width:0}
-.control-buttons{
-display:flex;
-justify-content:center;
-align-items:center;
-gap:15px;
-}
-.control-buttons button{
-padding:8px;
-background:transparent;
-color:white;
-font-size:20px;
-}
-.control-buttons button.main-play{
-background:#e6b84b;
-color:#111;
-border-radius:50%;
-width:38px;
-height:38px;
-padding:0;
-}
-.progress-row{
-display:flex;
-align-items:center;
-gap:9px;
-margin-top:7px;
-color:#aaa;
-font-size:11px;
-}
+.control-buttons{display:flex;justify-content:center;align-items:center;gap:15px}
+.control-buttons button{padding:8px;background:transparent;color:white;font-size:20px}
+.control-buttons button.main-play{background:#e6b84b;color:#111;border-radius:50%;width:38px;height:38px;padding:0}
+.progress-row{display:flex;align-items:center;gap:9px;margin-top:7px;color:#aaa;font-size:11px}
 .progress-row input{margin:0;padding:0;accent-color:#e6b84b}
-.player-volume{
-display:flex;
-align-items:center;
-gap:10px;
-}
+.player-volume{display:flex;align-items:center;gap:10px}
 .player-volume input{margin:0;padding:0;accent-color:#e6b84b}
-.player-status{
-font-size:11px;
-color:#e6b84b;
-margin-top:5px;
-}
+.player-status{font-size:11px;color:#e6b84b;margin-top:5px}
 footer{padding:25px 6%;color:#777;font-size:13px}
 @media(max-width:650px){
 header{padding:16px 4%}
 .hero,main{padding-left:4%;padding-right:4%}
 .search-tools{grid-template-columns:1fr}
 .player{padding:10px 12px}
-.player-inner{
-grid-template-columns:1fr auto;
-gap:8px;
-}
+.player-inner{grid-template-columns:1fr auto;gap:8px}
 .player-song{grid-column:1;grid-row:1}
 .player-controls{grid-column:1/-1;grid-row:2}
 .player-volume{grid-column:2;grid-row:1;justify-content:flex-end}
@@ -279,9 +185,7 @@ body{padding-bottom:145px}
 <section class="hero">
 <h1>THE SOUND OF <span>ZAMBIA.</span></h1>
 <p>Discover music, support creativity and enjoy the sounds of Zambia.</p>
-<button onclick="document.getElementById('music').scrollIntoView({behavior:'smooth'})">
-Explore Music
-</button>
+<button onclick="document.getElementById('music').scrollIntoView({behavior:'smooth'})">Explore Music</button>
 </section>
 
 <main>
@@ -321,7 +225,7 @@ Explore Music
 <section id="dashboard" class="hidden">
 <div class="panel">
 <h2>Smoke Sounds Admin</h2>
-<p class="muted">Your private music management dashboard.</p>
+<p id="artistWelcome" class="muted">Your private music management dashboard.</p>
 <button class="secondary" id="logout">Logout</button>
 </div>
 
@@ -329,22 +233,16 @@ Explore Music
 <h2>Upload New Song</h2>
 <label>Song title</label>
 <input id="title" placeholder="Enter song title">
-
 <label>Artist name</label>
 <input id="artistName" placeholder="Artist name">
-
 <label>Description</label>
 <textarea id="description" rows="3" placeholder="About this song"></textarea>
-
 <label>Song price (ZMW)</label>
 <input id="price" type="number" min="5" value="5">
-
 <label>MP3 music file (maximum 20 MB)</label>
 <input id="audio" type="file" accept=".mp3,audio/mpeg">
-
 <label>Cover artwork (maximum 5 MB)</label>
 <input id="cover" type="file" accept="image/*">
-
 <button id="uploadButton">Upload and Publish Song</button>
 <p id="uploadMessage" class="status"></p>
 <p class="notice">Successfully uploaded songs are automatically published.</p>
@@ -362,12 +260,10 @@ Explore Music
 
 <footer>© <span id="year"></span> Smoke Sounds. All rights reserved.</footer>
 
-<!-- Persistent music player -->
 <div class="player">
 <div class="player-inner">
-
 <div class="player-song">
-<img id="playerCover" alt="Now playing artwork">
+<img id="playerCover" alt="Now playing artwork" style="visibility:hidden">
 <div class="player-details">
 <strong id="playerTitle">Smoke Sounds Player</strong>
 <small id="playerArtist">Choose a song to start listening</small>
@@ -380,7 +276,6 @@ Explore Music
 <button id="playPause" class="main-play" title="Play or pause">▶</button>
 <button id="nextSong" title="Next song">⏭</button>
 </div>
-
 <div class="progress-row">
 <span id="currentTime">0:00</span>
 <input id="progress" type="range" min="0" max="100" value="0">
@@ -393,7 +288,6 @@ Explore Music
 <span>🔊</span>
 <input id="volume" type="range" min="0" max="1" step="0.01" value="0.8" aria-label="Volume">
 </div>
-
 </div>
 </div>
 
@@ -409,17 +303,11 @@ let currentTrackIndex = -1;
 let signingTrack = false;
 
 const el = id => document.getElementById(id);
-
-const message = (id, value) => {
-  el(id).textContent = value;
-};
+const message = (id, value) => { el(id).textContent = value; };
 
 async function api(path, options = {}, token = null) {
   const headers = new Headers(options.headers || {});
-
-  if (token) {
-    headers.set("Authorization", "Bearer " + token);
-  }
+  if (token) headers.set("Authorization", "Bearer " + token);
 
   const response = await fetch(SB + path, {
     ...options,
@@ -438,16 +326,9 @@ async function api(path, options = {}, token = null) {
   if (!response.ok) {
     throw new Error(
       "HTTP " + response.status + ": " +
-      (
-        data.message ||
-        data.msg ||
-        data.error_description ||
-        data.error ||
-        data.details ||
-        data.response ||
-        raw ||
-        "Unknown error"
-      )
+      (data.message || data.msg || data.error_description ||
+       data.error || data.details || data.response || raw ||
+       "Unknown error")
     );
   }
 
@@ -456,33 +337,26 @@ async function api(path, options = {}, token = null) {
 
 function formatTime(seconds) {
   if (!Number.isFinite(seconds)) return "0:00";
-
   const minutes = Math.floor(seconds / 60);
   const remaining = Math.floor(seconds % 60);
-
   return minutes + ":" + String(remaining).padStart(2, "0");
 }
 
 function coverUrl(track) {
   if (!track?.cover_path) return "";
-
   return SB + "/storage/v1/object/public/cover-art/" +
     track.cover_path.split("/").map(encodeURIComponent).join("/");
 }
 
 function updatePlayerDetails(track) {
   currentTrack = track;
-
   el("playerTitle").textContent = track.title || "Unknown song";
-
-  const description = String(track.description || "Zambian music");
-  el("playerArtist").textContent = description.split(" — ")[0];
+  el("playerArtist").textContent =
+    String(track.description || "Zambian music").split(" — ")[0];
 
   const cover = coverUrl(track);
-
   el("playerCover").src = cover;
   el("playerCover").style.visibility = cover ? "visible" : "hidden";
-
   renderMusic();
 }
 
@@ -491,10 +365,8 @@ async function getSignedAudioUrl(track) {
     throw new Error("This song does not have an audio file.");
   }
 
-  const encodedPath = track.audio_path
-    .split("/")
-    .map(encodeURIComponent)
-    .join("/");
+  const encodedPath = track.audio_path.split("/")
+    .map(encodeURIComponent).join("/");
 
   const result = await api(
     "/storage/v1/object/sign/music-files/" + encodedPath,
@@ -506,30 +378,13 @@ async function getSignedAudioUrl(track) {
   );
 
   const signed = result.signedURL || result.signedUrl;
+  if (!signed) throw new Error("Could not create a secure streaming link.");
 
-  if (!signed) {
-    throw new Error("Could not create a secure streaming link.");
-  }
-
-  if (/^https?:\/\//i.test(signed)) {
-    return signed;
-  }
-
-  if (signed.startsWith("/storage/v1/")) {
-    return SB + signed;
-  }
-
-  if (signed.startsWith("/object/")) {
-    return SB + "/storage/v1" + signed;
-  }
-
-  if (signed.startsWith("storage/v1/")) {
-    return SB + "/" + signed;
-  }
-
-  if (signed.startsWith("object/")) {
-    return SB + "/storage/v1/" + signed;
-  }
+  if (/^https?:\/\//i.test(signed)) return signed;
+  if (signed.startsWith("/storage/v1/")) return SB + signed;
+  if (signed.startsWith("/object/")) return SB + "/storage/v1" + signed;
+  if (signed.startsWith("storage/v1/")) return SB + "/" + signed;
+  if (signed.startsWith("object/")) return SB + "/storage/v1/" + signed;
 
   throw new Error("Unexpected streaming link format.");
 }
@@ -552,10 +407,8 @@ async function playTrack(track) {
     }
 
     const signedUrl = await getSignedAudioUrl(track);
-
     audio.src = signedUrl;
     audio.load();
-
     await audio.play();
 
     currentTrackIndex = allTracks.findIndex(item => item.id === track.id);
@@ -577,7 +430,6 @@ function renderMusic() {
   let filtered = allTracks.filter(track => {
     const title = String(track.title || "").toLowerCase();
     const description = String(track.description || "").toLowerCase();
-
     return title.includes(search) || description.includes(search);
   });
 
@@ -614,13 +466,10 @@ function renderMusic() {
     const card = document.createElement("article");
     card.className = "song";
 
-    if (currentTrack?.id === track.id) {
-      card.classList.add("playing");
-    }
+    if (currentTrack?.id === track.id) card.classList.add("playing");
 
     const img = document.createElement("img");
     img.alt = "Song cover";
-
     const imageUrl = coverUrl(track);
     if (imageUrl) img.src = imageUrl;
 
@@ -628,7 +477,7 @@ function renderMusic() {
     info.className = "songinfo";
 
     const title = document.createElement("h3");
-    title.textContent = track.title;
+    title.textContent = track.title || "Untitled";
 
     const description = document.createElement("p");
     description.className = "muted";
@@ -640,17 +489,17 @@ function renderMusic() {
 
     const play = document.createElement("button");
     play.className = "play-song";
-
     play.textContent =
       currentTrack?.id === track.id && !el("audioPlayer").paused
-        ? "Playing ♪"
-        : "▶ Play Song";
+        ? "Playing ♪" : "▶ Play Song";
 
     play.onclick = () => {
-      if (currentTrack?.id === track.id && !el("audioPlayer").paused) {
-        el("audioPlayer").pause();
-      } else if (currentTrack?.id === track.id && el("audioPlayer").src) {
-        el("audioPlayer").play().catch(error => {
+      const audio = el("audioPlayer");
+
+      if (currentTrack?.id === track.id && !audio.paused) {
+        audio.pause();
+      } else if (currentTrack?.id === track.id && audio.src) {
+        audio.play().catch(error => {
           message("playerStatus", error.message);
         });
       } else {
@@ -710,7 +559,7 @@ el("clearFilters").onclick = () => {
   renderMusic();
 };
 
-/* Player controls */
+/* Music player controls */
 
 el("playPause").onclick = () => {
   const audio = el("audioPlayer");
@@ -743,5 +592,17 @@ function playAdjacent(direction) {
   if (index < 0) index = direction > 0 ? -1 : 0;
 
   const nextIndex = (index + direction + allTracks.length) % allTracks.length;
+  playTrack(allTracks[nextIndex]);
+}
 
-  playTrack(allTracks[n
+el("previousSong").onclick = () => playAdjacent(-1);
+el("nextSong").onclick = () => playAdjacent(1);
+
+el("audioPlayer").addEventListener("play", () => {
+  el("playPause").textContent = "Ⅱ";
+  message("playerStatus", "Now playing");
+  renderMusic();
+});
+
+el("audioPlayer").addEventListener("pause", () => {
+  el("playPau
