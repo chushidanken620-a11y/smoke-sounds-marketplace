@@ -5,7 +5,6 @@ export default {
     const supabaseKey = String(env?.SUPABASE_PUBLISHABLE_KEY || "").trim();
     const url = new URL(request.url);
 
-    // Health diagnostics
     if (url.pathname === "/health") {
       const diagnostics = {
         status: "online",
@@ -41,7 +40,6 @@ export default {
       }
     }
 
-    // Supabase proxy
     if (url.pathname.startsWith("/sb/")) {
       if (!supabaseUrl || !supabaseKey) {
         return Response.json({ error: "Supabase configuration is missing." }, {
@@ -106,6 +104,7 @@ export default {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#080808">
 <title>Smoke Sounds | Zambian Music</title>
+
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#080808;color:#fff;font-family:Arial,sans-serif}
@@ -120,7 +119,11 @@ button.secondary{background:#252525;color:#fff}
 .hero p{color:#bbb;line-height:1.6}
 main{padding:30px 6%}
 h2{color:#e6b84b}
-input,textarea{width:100%;padding:13px;margin:7px 0 15px;background:#171717;color:white;border:1px solid #444;border-radius:6px}
+input,textarea,select{
+width:100%;padding:13px;margin:7px 0 15px;
+background:#171717;color:white;border:1px solid #444;
+border-radius:6px
+}
 input[type=file]{padding:10px}
 label{color:#ccc;font-size:14px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:18px}
@@ -134,10 +137,44 @@ label{color:#ccc;font-size:14px}
 .hidden{display:none!important}
 .notice{color:#e6b84b;font-size:14px;line-height:1.5}
 .status{color:#aaa;font-size:13px;margin-top:10px}
-footer{padding:30px;text-align:center;color:#888;border-top:1px solid #292929}
-@media(max-width:500px){header{padding:16px 4%}.hero,main{padding-left:4%;padding-right:4%}}
+.search-tools{
+display:grid;
+grid-template-columns:minmax(0,2fr) minmax(150px,1fr);
+gap:12px;
+margin:20px 0 10px;
+}
+.search-tools input,.search-tools select{margin:0}
+.catalogue-top{
+display:flex;
+justify-content:space-between;
+align-items:center;
+gap:10px;
+flex-wrap:wrap;
+margin:12px 0 18px;
+}
+.catalogue-top p{margin:0}
+.clear-button{
+background:#252525;
+color:#fff;
+padding:10px 14px;
+}
+.empty-results{
+grid-column:1/-1;
+padding:30px;
+text-align:center;
+background:#171717;
+border:1px solid #292929;
+border-radius:10px;
+color:#aaa;
+}
+@media(max-width:500px){
+header{padding:16px 4%}
+.hero,main{padding-left:4%;padding-right:4%}
+.search-tools{grid-template-columns:1fr}
+}
 </style>
 </head>
+
 <body>
 <header>
 <div class="logo">SMOKE SOUNDS</div>
@@ -147,13 +184,37 @@ footer{padding:30px;text-align:center;color:#888;border-top:1px solid #292929}
 <section class="hero">
 <h1>THE SOUND OF <span>ZAMBIA.</span></h1>
 <p>Discover music, support creativity and enjoy the sounds of Zambia.</p>
-<button onclick="document.getElementById('music').scrollIntoView({behavior:'smooth'})">Explore Music</button>
+<button onclick="document.getElementById('music').scrollIntoView({behavior:'smooth'})">
+Explore Music
+</button>
 </section>
 
 <main>
 <section id="music">
 <h2>Latest Music</h2>
 <p class="muted">Discover music available on Smoke Sounds.</p>
+
+<div class="search-tools">
+<input
+id="musicSearch"
+type="search"
+placeholder="Search songs or artists..."
+aria-label="Search songs or artists"
+>
+
+<select id="musicSort" aria-label="Sort music">
+<option value="newest">Newest first</option>
+<option value="price-low">Price: Low to high</option>
+<option value="price-high">Price: High to low</option>
+<option value="title">Song title: A–Z</option>
+</select>
+</div>
+
+<div class="catalogue-top">
+<p id="musicCount" class="muted">Loading music...</p>
+<button id="clearFilters" class="clear-button">Clear search</button>
+</div>
+
 <div id="catalogue" class="grid">Loading music...</div>
 </section>
 
@@ -177,18 +238,25 @@ footer{padding:30px;text-align:center;color:#888;border-top:1px solid #292929}
 
 <div class="panel">
 <h2>Upload New Song</h2>
+
 <label>Song title</label>
 <input id="title" placeholder="Enter song title">
+
 <label>Artist name</label>
 <input id="artistName" placeholder="Artist name">
+
 <label>Description</label>
 <textarea id="description" rows="3" placeholder="About this song"></textarea>
+
 <label>Song price (ZMW)</label>
 <input id="price" type="number" min="5" value="5">
+
 <label>MP3 music file (maximum 20 MB)</label>
 <input id="audio" type="file" accept=".mp3,audio/mpeg">
+
 <label>Cover artwork (maximum 5 MB)</label>
 <input id="cover" type="file" accept="image/*">
+
 <button id="uploadButton">Upload and Publish Song</button>
 <p id="uploadMessage" class="status"></p>
 <p class="notice">Successfully uploaded songs are automatically published.</p>
@@ -210,8 +278,10 @@ footer{padding:30px;text-align:center;color:#888;border-top:1px solid #292929}
 const SB = "/sb";
 let session = null;
 let adminArtist = null;
+let allTracks = [];
 
 const el = id => document.getElementById(id);
+
 const message = (id, value) => {
   el(id).textContent = value;
 };
@@ -256,64 +326,114 @@ async function api(path, options = {}, token = null) {
   return data;
 }
 
+function renderMusic() {
+  const box = el("catalogue");
+  const search = el("musicSearch").value.trim().toLowerCase();
+  const sort = el("musicSort").value;
+
+  let filtered = allTracks.filter(track => {
+    const title = String(track.title || "").toLowerCase();
+    const description = String(track.description || "").toLowerCase();
+
+    return title.includes(search) || description.includes(search);
+  });
+
+  if (sort === "price-low") {
+    filtered.sort((a, b) => Number(a.price_zmw) - Number(b.price_zmw));
+  } else if (sort === "price-high") {
+    filtered.sort((a, b) => Number(b.price_zmw) - Number(a.price_zmw));
+  } else if (sort === "title") {
+    filtered.sort((a, b) =>
+      String(a.title || "").localeCompare(String(b.title || ""))
+    );
+  } else {
+    filtered.sort((a, b) =>
+      new Date(b.created_at || 0) - new Date(a.created_at || 0)
+    );
+  }
+
+  el("musicCount").textContent =
+    filtered.length + (filtered.length === 1 ? " song found" : " songs found");
+
+  box.innerHTML = "";
+
+  if (!filtered.length) {
+    const empty = document.createElement("div");
+    empty.className = "empty-results";
+    empty.textContent = search
+      ? "No songs match your search. Try another title or artist."
+      : "No music published yet. Check back soon!";
+    box.appendChild(empty);
+    return;
+  }
+
+  filtered.forEach(track => {
+    const card = document.createElement("article");
+    card.className = "song";
+
+    const img = document.createElement("img");
+    img.alt = "Song cover";
+
+    if (track.cover_path) {
+      img.src = SB + "/storage/v1/object/public/cover-art/" +
+        track.cover_path.split("/").map(encodeURIComponent).join("/");
+    }
+
+    const info = document.createElement("div");
+    info.className = "songinfo";
+
+    const title = document.createElement("h3");
+    title.textContent = track.title;
+
+    const description = document.createElement("p");
+    description.className = "muted";
+    description.textContent = track.description || "Zambian music";
+
+    const price = document.createElement("p");
+    price.className = "price";
+    price.textContent = "K" + Number(track.price_zmw).toFixed(2);
+
+    const buy = document.createElement("button");
+    buy.textContent = "Download / Buy";
+    buy.disabled = true;
+
+    const note = document.createElement("p");
+    note.className = "muted";
+    note.textContent = "Secure payments coming soon";
+
+    info.append(title, description, price, buy, note);
+    card.append(img, info);
+    box.appendChild(card);
+  });
+}
+
 async function loadMusic() {
   const box = el("catalogue");
   box.textContent = "Loading music...";
+  el("musicCount").textContent = "Loading music...";
 
   try {
     const tracks = await api(
-      "/rest/v1/tracks?select=id,title,description,price_zmw,cover_path,status&status=eq.published&order=created_at.desc"
+      "/rest/v1/tracks?select=id,title,description,price_zmw,cover_path,status,created_at&status=eq.published&order=created_at.desc"
     );
 
-    if (!Array.isArray(tracks) || !tracks.length) {
-      box.textContent = "No music published yet. Check back soon!";
-      return;
-    }
-
-    box.innerHTML = "";
-
-    tracks.forEach(track => {
-      const card = document.createElement("article");
-      card.className = "song";
-
-      const img = document.createElement("img");
-      img.alt = "Song cover";
-
-      if (track.cover_path) {
-        img.src = SB + "/storage/v1/object/public/cover-art/" +
-          track.cover_path.split("/").map(encodeURIComponent).join("/");
-      }
-
-      const info = document.createElement("div");
-      info.className = "songinfo";
-
-      const title = document.createElement("h3");
-      title.textContent = track.title;
-
-      const description = document.createElement("p");
-      description.className = "muted";
-      description.textContent = track.description || "Zambian music";
-
-      const price = document.createElement("p");
-      price.className = "price";
-      price.textContent = "K" + Number(track.price_zmw).toFixed(2);
-
-      const buy = document.createElement("button");
-      buy.textContent = "Download / Buy";
-      buy.disabled = true;
-
-      const note = document.createElement("p");
-      note.className = "muted";
-      note.textContent = "Secure payments coming soon";
-
-      info.append(title, description, price, buy, note);
-      card.append(img, info);
-      box.appendChild(card);
-    });
+    allTracks = Array.isArray(tracks) ? tracks : [];
+    renderMusic();
   } catch (error) {
+    allTracks = [];
     box.textContent = "Could not load music: " + error.message;
+    el("musicCount").textContent = "Unable to load music";
   }
 }
+
+el("musicSearch").addEventListener("input", renderMusic);
+el("musicSort").addEventListener("change", renderMusic);
+
+el("clearFilters").onclick = () => {
+  el("musicSearch").value = "";
+  el("musicSort").value = "newest";
+  renderMusic();
+};
 
 el("loginOpen").onclick = () => {
   el("loginPanel").classList.remove("hidden");
