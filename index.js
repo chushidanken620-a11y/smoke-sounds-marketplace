@@ -585,7 +585,119 @@ async function publishSong() {
   message("uploadStatus", "Uploading song...");
 
   try {
-    const artistRows = await api(
+    
+const artistRows = await api(
+  "rest/v1/artists?select=id&user_id=eq." +
+  encodeURIComponent(currentUser.id) + "&status=eq.approved&limit=1"
+);
+
+if (!Array.isArray(artistRows) || !artistRows.length) {
+  throw new Error("Your administrator account needs an approved artist profile in the artists table.");
+}
+
+const artistId = artistRows[0].id;
+const safeName = Date.now() + "-" + audio.name.replace(/[^a-zA-Z0-9._-]/g, "-");
+const audioPath = currentUser.id + "/" + safeName;
+const coverPath = currentUser.id + "/" + Date.now() + "-" +
+  cover.name.replace(/[^a-zA-Z0-9._-]/g, "-");
+
+message("uploadStatus", "Uploading audio...");
+await uploadFile("music-files", audio, audioPath, "audio/mpeg");
+
+message("uploadStatus", "Uploading artwork...");
+await uploadFile("cover-art", cover, coverPath, cover.type || "image/jpeg");
+
+message("uploadStatus", "Publishing song...");
+
+await api("rest/v1/tracks", {
+  method: "POST",
+  headers: { "Prefer": "return=minimal" },
+  body: JSON.stringify({
+    title: title,
+    description: artistName + (description ? " — " + description : ""),
+    price_zmw: price,
+    audio_path: audioPath,
+    cover_path: coverPath,
+    status: "published",
+    artist_id: artistId
+  })
+});
+
+message("uploadStatus", "Success! Your song has been published.");
+el("songTitle").value = "";
+el("artistName").value = "";
+el("songDescription").value = "";
+el("songPrice").value = "5";
+el("audioFile").value = "";
+el("coverFile").value = "";
+
+await loadCatalogue();
+
+} catch (error) {
+  message("uploadStatus", "Upload failed: " + error.message);
+} finally {
+  button.disabled = false;
+}
+}
+
+el("adminButton").onclick = () => {
+  el("adminPanel").classList.toggle("hidden");
+  el("adminPanel").scrollIntoView({ behavior: "smooth", block: "start" });
+};
+
+el("loginButton").onclick = login;
+el("logoutButton").onclick = logout;
+el("uploadButton").onclick = publishSong;
+el("searchInput").addEventListener("input", renderMusic);
+el("sortSelect").addEventListener("change", renderMusic);
+
+async function restoreSession() {
+  const savedToken = sessionStorage.getItem("smoke_access_token");
+  const savedUser = sessionStorage.getItem("smoke_user");
+
+  if (!savedToken || !savedUser) return;
+
+  try {
+    const user = JSON.parse(savedUser);
+    const response = await fetch("/sb/auth/v1/user", {
+      headers: {
+        "Authorization": "Bearer " + savedToken
+      }
+    });
+
+    if (!response.ok) throw new Error("Session expired.");
+
+    const verifiedUser = await response.json();
+
+    if (String(verifiedUser.email).toLowerCase() !== ADMIN_EMAIL.toLowerCase()) {
+      throw new Error("Not authorised.");
+    }
+
+    accessToken = savedToken;
+    currentUser = user;
+    showDashboard();
+  } catch {
+    logout();
+  }
+}
+
+el("audioPlayer").volume = 0.8;
+
+restoreSession();
+loadCatalogue();
+</script>
+</body>
+</html>`;
+
+    return new Response(page, {
+      headers: {
+        "Content-Type": "text/html; charset=UTF-8",
+        "Cache-Control": "no-store"
+      }
+    });
+  }
+};
+
       "rest/v1/artists?select=id&user_id=eq." +
       encodeURIComponent(currentUser.id) + "&status=eq.approved&limit=1"
     );
