@@ -1,0 +1,165 @@
+export default {
+  async fetch(request, env) {
+    const supabaseUrl = String(env.SUPABASE_URL || "").trim().replace(/\/+$/, "");
+    const supabaseKey = String(env.SUPABASE_PUBLISHABLE_KEY || "").trim();
+    const url = new URL(request.url);
+    const cors = {
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Headers": "apikey, authorization, content-type, x-upsert, prefer",
+      "Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE, OPTIONS"
+    };
+
+    if (request.method === "OPTIONS") return new Response(null, { headers: cors });
+
+    if (url.pathname === "/health") {
+      let supabaseResponse = null;
+      if (supabaseUrl && supabaseKey) {
+        try {
+          const r = await fetch(supabaseUrl + "/rest/v1/", { headers: { apikey: supabaseKey } });
+          supabaseResponse = r.status;
+        } catch {
+          supabaseResponse = "unreachable";
+        }
+      }
+      return Response.json({
+        status: "online",
+        supabaseConfigured: Boolean(supabaseUrl && supabaseKey),
+        urlExists: Boolean(supabaseUrl),
+        keyExists: Boolean(supabaseKey),
+        supabaseResponse
+      }, { headers: cors });
+    }
+
+    if (url.pathname.startsWith("/sb/")) {
+      if (!supabaseUrl || !supabaseKey) {
+        return Response.json({ error: "Supabase configuration is missing." }, { status: 500, headers: cors });
+      }
+      const destination = supabaseUrl + url.pathname.slice(3) + url.search;
+      const headers = new Headers(request.headers);
+      headers.set("apikey", supabaseKey);
+      if (!headers.has("authorization")) headers.set("authorization", "Bearer " + supabaseKey);
+      headers.delete("host");
+      try {
+        const upstream = await fetch(destination, {
+          method: request.method,
+          headers,
+          body: ["GET", "HEAD"].includes(request.method) ? undefined : request.body
+        });
+        const responseHeaders = new Headers(upstream.headers);
+        for (const [key, value] of Object.entries(cors)) responseHeaders.set(key, value);
+        return new Response(upstream.body, { status: upstream.status, headers: responseHeaders });
+      } catch {
+        return Response.json({ error: "Could not connect to Supabase." }, { status: 502, headers: cors });
+      }
+    }
+
+    const page = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090909">
+<title>Smoke Sounds | Music Marketplace</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#090909;color:#f5f5f5;font-family:Arial,sans-serif;padding-bottom:125px}header{padding:20px 6%;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #292929}.logo{font-size:23px;font-weight:900;color:#e8bd53;letter-spacing:1px}button{background:#d9aa37;color:#111;border:0;padding:12px 17px;border-radius:7px;font-weight:bold;cursor:pointer}button:disabled{opacity:.5;cursor:not-allowed}main{max-width:1100px;margin:auto;padding:25px 5%}.hero{padding:35px 0 25px}.hero h1{font-size:clamp(30px,6vw,52px);margin:0 0 12px}.gold{color:#e8bd53}.muted{color:#999;line-height:1.6}.tools{display:flex;gap:10px;flex-wrap:wrap;margin:20px 0}input,textarea,select{width:100%;padding:13px;background:#171717;color:white;border:1px solid #333;border-radius:7px;margin:7px 0 14px}.tools input{flex:1;min-width:180px}.tools select{width:auto;min-width:130px}.music-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:18px}.track{background:#151515;border:1px solid #292929;border-radius:12px;overflow:hidden}.cover{height:190px;background:#222;display:flex;align-items:center;justify-content:center;color:#d9aa37;font-size:35px;overflow:hidden}.cover img{width:100%;height:100%;object-fit:cover}.track-info{padding:15px}.track-info h3{margin:0 0 7px;font-size:18px}.track-info p{color:#999;font-size:13px;min-height:18px}.track-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px}.track-actions button{flex:1}.secondary{background:#292929;color:#eee}.price{color:#e8bd53;font-weight:bold}.panel{background:#151515;border:1px solid #292929;padding:20px;border-radius:12px;margin-top:25px}.panel h2{margin-top:0}.hidden{display:none!important}.status{font-size:13px;color:#e8bd53;margin:8px 0;min-height:18px}footer{text-align:center;color:#777;padding:35px 15px;font-size:13px}.player{position:fixed;bottom:0;left:0;right:0;background:#171717;border-top:1px solid #383838;padding:12px 5%;z-index:10}.player-top{display:flex;align-items:center;gap:12px;max-width:1100px;margin:auto}.player-title{flex:1;min-width:0}.player-title strong{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.player-title small{color:#999}.player-controls{display:flex;align-items:center;gap:8px}.player-controls button{padding:9px 13px}.progress{width:100%;max-width:1100px;margin:9px auto 0;display:flex;align-items:center;gap:10px;font-size:11px;color:#aaa}.progress input{padding:0;margin:0;accent-color:#d9aa37}#volume{max-width:90px}hr{border-color:#333}@media(max-width:520px){header{padding:17px 5%}.logo{font-size:19px}.player{padding:10px 3%}.player-top{gap:7px}.player-controls{gap:4px}.player-controls button{padding:9px}.player-title{max-width:120px}#volume{display:none}}
+</style>
+</head>
+<body>
+<header><div class="logo">SMOKE SOUNDS</div><button id="adminButton">Admin Login</button></header>
+<main>
+<section class="hero"><h1>Discover your next <span class="gold">sound.</span></h1><p class="muted">Discover music available on Smoke Sounds. Listen, explore and support the artists.</p></section>
+<section><h2>Latest Music</h2><p class="muted">Discover music available on Smoke Sounds.</p><div class="tools"><input id="searchInput" placeholder="Search songs or artists..."><select id="sortSelect"><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="price-low">Price: Low to high</option><option value="price-high">Price: High to low</option></select></div><div id="musicGrid" class="music-grid"><p class="muted">Loading music...</p></div><p id="catalogueStatus" class="status"></p></section>
+<section id="adminPanel" class="panel hidden"><h2>Administrator Dashboard</h2><p class="muted">Upload music to publish it automatically on Smoke Sounds.</p><div id="loginArea"><label>Email address</label><input id="emailInput" type="email" placeholder="Email address"><label>Password</label><input id="passwordInput" type="password" placeholder="Password"><button id="loginButton">Login</button></div><div id="uploadArea" class="hidden"><p class="muted">Logged in as <span id="loggedEmail"></span></p><button id="logoutButton" class="secondary">Logout</button><hr style="margin:20px 0"><h3>Upload a song</h3><label>Song title</label><input id="songTitle" placeholder="Enter song title"><label>Artist name</label><input id="artistName" placeholder="Enter artist name"><label>Description</label><textarea id="songDescription" rows="3" placeholder="Tell listeners about this song"></textarea><label>Song price (ZMW)</label><input id="songPrice" type="number" min="5" step="1" value="5"><label>MP3 audio file (maximum 20 MB)</label><input id="audioFile" type="file" accept=".mp3,audio/mpeg"><label>Cover artwork (maximum 5 MB)</label><input id="coverFile" type="file" accept="image/*"><button id="uploadButton">Upload and Publish</button><p id="uploadStatus" class="status"></p></div><p id="loginStatus" class="status"></p></section>
+</main>
+<footer>© 2026 Smoke Sounds. All rights reserved.</footer>
+<div class="player"><div class="player-top"><div class="player-title"><strong id="playerSong">Select a song</strong><small id="playerStatus">Smoke Sounds Player</small></div><div class="player-controls"><button id="previousSong" class="secondary" aria-label="Previous song">|◀</button><button id="playPause" aria-label="Play or pause">▶</button><button id="nextSong" class="secondary" aria-label="Next song">▶|</button></div><input id="volume" type="range" min="0" max="1" step="0.05" value="0.8"></div><div class="progress"><span id="currentTime">0:00</span><input id="progressBar" type="range" min="0" max="100" value="0"><span id="duration">0:00</span></div><audio id="audioPlayer"></audio></div>
+<script>
+"use strict";
+const ADMIN_EMAIL="chushidanken620@gmail.com";
+const SUPABASE_URL="https://pbxtqmiffrjrcaxleubh.supabase.co";
+const el=id=>document.getElementById(id);
+let accessToken=null,currentUser=null,allTracks=[],currentTrack=null,playbackRequest=0;
+function message(id,text){el(id).textContent=text||"";}
+async function api(path,options={}){
+  const headers=new Headers(options.headers||{});
+  if(accessToken)headers.set("Authorization","Bearer "+accessToken);
+  if(options.body&&!(options.body instanceof FormData)&&!headers.has("Content-Type"))headers.set("Content-Type","application/json");
+  const response=await fetch("/sb/"+path.replace(/^\\/+/,""),{...options,headers});
+  const raw=await response.text();let data;
+  try{data=raw?JSON.parse(raw):null;}catch{data=raw;}
+  if(!response.ok){const err=data&&(data.message||data.error_description||data.error);throw new Error(err||"Request failed ("+response.status+")");}
+  return data;
+}
+function escapeHtml(value){return String(value==null?"":value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"})[c]);}
+function formatTime(seconds){if(!Number.isFinite(seconds))return"0:00";return Math.floor(seconds/60)+":"+String(Math.floor(seconds%60)).padStart(2,"0");}
+function coverUrl(path){if(!path)return"";return SUPABASE_URL+"/storage/v1/object/public/cover-art/"+path.split("/").map(encodeURIComponent).join("/");}
+async function getAudioUrl(path){if(!path)throw new Error("This song has no audio file.");const result=await api("storage/v1/object/sign/music-files/"+path.split("/").map(encodeURIComponent).join("/"),{method:"POST",body:JSON.stringify({expiresIn:3600})});if(!result||!result.signedURL)throw new Error("Could not create a song playback link.");if(/^https?:\\/\\//i.test(result.signedURL))return result.signedURL;return SUPABASE_URL+"/storage/v1"+(result.signedURL.startsWith("/")?result.signedURL:"/"+result.signedURL);}
+function renderMusic(){
+  const grid=el("musicGrid"),search=el("searchInput").value.trim().toLowerCase(),sort=el("sortSelect").value;
+  let tracks=allTracks.filter(t=>[t.title,t.description].join(" ").toLowerCase().includes(search));
+  tracks.sort((a,b)=>sort==="oldest"?new Date(a.created_at)-new Date(b.created_at):sort==="price-low"?Number(a.price_zmw||0)-Number(b.price_zmw||0):sort==="price-high"?Number(b.price_zmw||0)-Number(a.price_zmw||0):new Date(b.created_at)-new Date(a.created_at));
+  if(!tracks.length){grid.innerHTML='<p class="muted">No music published yet. Check back soon!</p>';return;}
+  grid.innerHTML=tracks.map(t=>{const cover=coverUrl(t.cover_path);return '<article class="track"><div class="cover">'+(cover?'<img src="'+escapeHtml(cover)+'" alt="Song artwork">':'♪')+'</div><div class="track-info"><h3>'+escapeHtml(t.title)+'</h3><p>'+escapeHtml(t.description||"Smoke Sounds artist")+'</p><div class="price">K'+Number(t.price_zmw||0).toFixed(2)+'</div><div class="track-actions"><button data-play="'+escapeHtml(t.id)+'">Play Song</button><button class="secondary" data-buy="'+escapeHtml(t.id)+'">Buy / Download</button></div></div></article>';}).join("");
+  grid.querySelectorAll("[data-play]").forEach(b=>b.addEventListener("click",()=>{const t=allTracks.find(x=>String(x.id)===b.dataset.play);if(t)playTrack(t);}));
+  grid.querySelectorAll("[data-buy]").forEach(b=>b.addEventListener("click",()=>alert("Secure payments are coming soon. Purchases and downloads are not active yet.")));
+}
+async function loadCatalogue(){message("catalogueStatus","Loading music...");try{const rows=await api("rest/v1/tracks?select=*&status=eq.published&order=created_at.desc");allTracks=Array.isArray(rows)?rows:[];renderMusic();message("catalogueStatus","");}catch(error){el("musicGrid").innerHTML='<p class="muted">Could not load music: '+escapeHtml(error.message)+'</p>';message("catalogueStatus","Check your Supabase connection and tracks table.");}}
+async function playTrack(track){const requestId=++playbackRequest,audio=el("audioPlayer");currentTrack=track;el("playerSong").textContent=track.title||"Untitled song";message("playerStatus","Loading song...");audio.pause();try{const src=await getAudioUrl(track.audio_path);if(requestId!==playbackRequest)return;audio.src=src;audio.load();await audio.play();}catch(error){if(requestId===playbackRequest)message("playerStatus",error.message||"Unable to play this song.");}}
+function playAdjacent(direction){if(!allTracks.length)return;let index=currentTrack?allTracks.findIndex(t=>String(t.id)===String(currentTrack.id)):-1;if(index<0)index=direction>0?-1:0;playTrack(allTracks[(index+direction+allTracks.length)%allTracks.length]);}
+async function login(){message("loginStatus","Signing in...");try{const email=el("emailInput").value.trim(),password=el("passwordInput").value;if(!email||!password)throw new Error("Enter your email address and password.");const result=await api("auth/v1/token?grant_type=password",{method:"POST",body:JSON.stringify({email,password})});if(!result||!result.access_token||!result.user)throw new Error("Login did not return a valid session.");if(String(result.user.email).toLowerCase()!==ADMIN_EMAIL.toLowerCase())throw new Error("This account is not authorised to access the dashboard.");accessToken=result.access_token;currentUser=result.user;sessionStorage.setItem("smoke_access_token",accessToken);sessionStorage.setItem("smoke_user",JSON.stringify(currentUser));showDashboard();message("loginStatus","Login successful.");}catch(error){accessToken=null;currentUser=null;message("loginStatus",error.message);}}
+function showDashboard(){el("loginArea").classList.add("hidden");el("uploadArea").classList.remove("hidden");el("loggedEmail").textContent=currentUser.email;}
+function logout(){accessToken=null;currentUser=null;sessionStorage.removeItem("smoke_access_token");sessionStorage.removeItem("smoke_user");el("loginArea").classList.remove("hidden");el("uploadArea").classList.add("hidden");message("loginStatus","You have logged out.");}
+async function restoreSession(){try{const token=sessionStorage.getItem("smoke_access_token");if(!token)return;accessToken=token;const user=await api("auth/v1/user");if(!user||String(user.email).toLowerCase()!==ADMIN_EMAIL.toLowerCase()){logout();return;}currentUser=user;showDashboard();}catch{logout();}}
+async function uploadFile(bucket,file,path){const response=await fetch("/sb/storage/v1/object/"+bucket+"/"+path.split("/").map(encodeURIComponent).join("/"),{method:"POST",headers:{Authorization:"Bearer "+accessToken,"Content-Type":file.type||"application/octet-stream","x-upsert":"false"},body:file});const raw=await response.text();let data;try{data=raw?JSON.parse(raw):null;}catch{data=raw;}if(!response.ok)throw new Error(data&&(data.message||data.error)||"File upload failed ("+response.status+")");return data;}
+async function publishSong(){
+  const title=el("songTitle").value.trim(),artistName=el("artistName").value.trim(),description=el("songDescription").value.trim(),price=Number(el("songPrice").value),audio=el("audioFile").files[0],cover=el("coverFile").files[0];
+  if(!title||!artistName||!audio||!cover){message("uploadStatus","Please enter the song details and select both files.");return;}
+  if(!Number.isFinite(price)||price<5){message("uploadStatus","The minimum song price is K5.");return;}
+  if(audio.size>20*1024*1024){message("uploadStatus","The MP3 file must not exceed 20 MB.");return;}
+  if(cover.size>5*1024*1024){message("uploadStatus","The cover artwork must not exceed 5 MB.");return;}
+  if(!audio.name.toLowerCase().endsWith(".mp3")){message("uploadStatus","Please select an MP3 audio file.");return;}
+  if(!cover.type.startsWith("image/")){message("uploadStatus","Please select a valid image for the artwork.");return;}
+  if(!currentUser||!accessToken){message("uploadStatus","Please log in again.");return;}
+  const button=el("uploadButton");button.disabled=true;let audioPath=null,coverPath=null;
+  try{
+    message("uploadStatus","Checking artist account...");
+    const artists=await api("rest/v1/artists?select=id&user_id=eq."+encodeURIComponent(currentUser.id)+"&status=eq.approved&limit=1");
+    if(!Array.isArray(artists)||!artists.length)throw new Error("Your account needs an approved artist profile in the artists table.");
+    const artistId=artists[0].id,stamp=Date.now();
+    audioPath=currentUser.id+"/"+stamp+"-"+audio.name.replace(/[^a-zA-Z0-9._-]/g,"-");
+    coverPath=currentUser.id+"/"+stamp+"-"+cover.name.replace(/[^a-zA-Z0-9._-]/g,"-");
+    message("uploadStatus","Uploading MP3...");await uploadFile("music-files",audio,audioPath);
+    message("uploadStatus","Uploading artwork...");await uploadFile("cover-art",cover,coverPath);
+    message("uploadStatus","Publishing song...");
+    await api("rest/v1/tracks",{method:"POST",headers:{Prefer:"return=representation"},body:JSON.stringify({title,description:artistName+(description?" — "+description:""),price_zmw:price,audio_path:audioPath,cover_path:coverPath,artist_id:artistId,status:"published"})});
+    message("uploadStatus","Song published successfully!");
+    el("songTitle").value="";el("artistName").value="";el("songDescription").value="";el("songPrice").value="5";el("audioFile").value="";el("coverFile").value="";
+    await loadCatalogue();
+  }catch(error){message("uploadStatus",error.message||"Upload failed.");}
+  finally{button.disabled=false;}
+}
+el("adminButton").addEventListener("click",()=>{el("adminPanel").classList.toggle("hidden");if(!el("adminPanel").classList.contains("hidden"))el("adminPanel").scrollIntoView({behavior:"smooth"});});
+el("loginButton").addEventListener("click",login);el("logoutButton").addEventListener("click",logout);el("uploadButton").addEventListener("click",publishSong);
+el("searchInput").addEventListener("input",renderMusic);el("sortSelect").addEventListener("change",renderMusic);
+el("previousSong").addEventListener("click",()=>playAdjacent(-1));el("nextSong").addEventListener("click",()=>playAdjacent(1));
+el("playPause").addEventListener("click",()=>{const a=el("audioPlayer");if(!a.src){if(allTracks.length)playTrack(allTracks[0]);return;}if(a.paused)a.play().catch(e=>message("playerStatus",e.message));else a.pause();});
+el("audioPlayer").addEventListener("play",()=>{el("playPause").textContent="Ⅱ";message("playerStatus","Now playing");});
+el("audioPlayer").addEventListener("pause",()=>{el("playPause").textContent="▶";if(currentTrack)message("playerStatus","Paused");});
+el("audioPlayer").addEventListener("ended",()=>playAdjacent(1));
+el("audioPlayer").addEventListener("timeupdate",()=>{const a=el("audioPlayer");el("currentTime").textContent=formatTime(a.currentTime);el("duration").textContent=formatTime(a.duration);if(Number.isFinite(a.duration)&&a.duration>0)el("progressBar").value=a.currentTime/a.duration*100;});
+el("progressBar").addEventListener("input",()=>{const a=el("audioPlayer");if(Number.isFinite(a.duration)&&a.duration>0)a.currentTime=Number(el("progressBar").value)/100*a.duration;});
+el("volume").addEventListener("input",()=>{el("audioPlayer").volume=Number(el("volume").value);});
+el("audioPlayer").volume=0.8;
+restoreSession();loadCatalogue();
+</script>
+</body>
+</html>`;
+
+    return new Response(page, {
+      headers: {
+        "Content-Type": "text/html; charset=UTF-8",
+        "Cache-Control": "no-store"
+      }
+    });
+  }
+};
