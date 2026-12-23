@@ -80,40 +80,86 @@ export default {
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#090909">
 <meta name="google-site-verification" content="9xH4b4w7meYsQ6S0JRYz4CVpIEMZcFnllQy8q1m7mj0">
-<meta name="description" content="Smoke Sounds, founded by Chushi Danken, is a Zambian music platform to discover, listen to and download independent music for free.">
+<meta name="description" content="Discover, stream and download independent music for free on Smoke Sounds, a Zambian music platform founded by Chushi Danken.">
+<meta name="keywords" content="Smoke Sounds, Zambian music platform, independent music Zambia, free music downloads, Chushi Danken">
+<meta name="application-name" content="Smoke Sounds">
+<meta property="og:locale" content="en_ZM">
 <meta name="author" content="Chushi Danken">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" href="https://smokesounds.otc1.workers.dev/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Smoke Sounds">
-<meta property="og:title" content="Smoke Sounds | Chushi Danken | Free Music Downloads">
-<meta property="og:description" content="Discover, listen to and download independent music for free. Founded by Chushi Danken.">
+<meta property="og:title" content="Smoke Sounds | Zambian Music Platform Founded by Chushi Danken">
+<meta property="og:description" content="Discover, stream and download independent music for free on Smoke Sounds, a Zambian music platform founded by Chushi Danken.">
 <meta property="og:url" content="https://smokesounds.otc1.workers.dev/">
 <meta name="twitter:card" content="summary">
-<meta name="twitter:title" content="Smoke Sounds | Discover independent music">
-<meta name="twitter:description" content="Stream and download independent music for free on Smoke Sounds.">
+<meta name="twitter:title" content="Smoke Sounds | Zambian Independent Music">
+<meta name="twitter:description" content="Discover and download independent music for free on Smoke Sounds, a Zambian platform founded by Chushi Danken.">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
-  "@type": "Organization",
-  "@id": "https://smokesounds.otc1.workers.dev/#organization",
-  "name": "Smoke Sounds",
-  "url": "https://smokesounds.otc1.workers.dev/",
-  "description": "A Zambian music platform for discovering, listening to and downloading independent music for free.",
-  "founder": {
-    "@type": "Person",
-    "@id": "https://dankenotc.netlify.app/#person",
-    "name": "Chushi Danken",
-    "url": "https://dankenotc.netlify.app/",
-    "sameAs": [
-      "https://www.linkedin.com/in/chushi-danken",
-      "https://www.youtube.com/@smokesounds123"
-    ]
-  },
-  "sameAs": ["https://dankenotc.netlify.app/"]
+  "@graph": [
+    {
+      "@type": "Person",
+      "@id": "https://smokesounds.otc1.workers.dev/#founder",
+      "name": "Chushi Danken",
+      "url": "https://dankenotc.netlify.app/",
+      "sameAs": ["https://dankenotc.netlify.app/"],
+      "jobTitle": "Founder of Smoke Sounds",
+      "worksFor": {
+        "@id": "https://smokesounds.otc1.workers.dev/#organization"
+      }
+    },
+    {
+      "@type": "Organization",
+      "@id": "https://smokesounds.otc1.workers.dev/#organization",
+      "name": "Smoke Sounds",
+      "url": "https://smokesounds.otc1.workers.dev/",
+      "description": "A Zambian independent music platform where listeners can discover, stream and download independent music for free.",
+      "founder": {
+        "@id": "https://smokesounds.otc1.workers.dev/#founder"
+      },
+      "areaServed": {
+        "@type": "Country",
+        "name": "Zambia"
+      },
+      "sameAs": [
+        "https://www.youtube.com/@smokesounds123"
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://smokesounds.otc1.workers.dev/#website",
+      "name": "Smoke Sounds",
+      "url": "https://smokesounds.otc1.workers.dev/",
+      "description": "Discover, stream and download independent music for free on a Zambian music platform founded by Chushi Danken.",
+      "publisher": {
+        "@id": "https://smokesounds.otc1.workers.dev/#organization"
+      },
+      "inLanguage": "en-ZM"
+    },
+    {
+      "@type": "WebPage",
+      "@id": "https://smokesounds.otc1.workers.dev/#webpage",
+      "url": "https://smokesounds.otc1.workers.dev/",
+      "name": "Smoke Sounds | Zambian Music Platform Founded by Chushi Danken",
+      "isPartOf": {
+        "@id": "https://smokesounds.otc1.workers.dev/#website"
+      },
+      "about": [
+        {
+          "@id": "https://smokesounds.otc1.workers.dev/#organization"
+        },
+        {
+          "@id": "https://smokesounds.otc1.workers.dev/#founder"
+        }
+      ],
+      "inLanguage": "en-ZM"
+    }
+  ]
 }
 </script>
-<title>Smoke Sounds | Chushi Danken | Free Music Downloads</title>
+<title>Smoke Sounds | Zambian Music Platform Founded by Chushi Danken</title>
 <style>
 :root{color-scheme:dark;--bg:#090a0d;--surface:#14161b;--surface2:#1c2027;--text:#f5f6f8;--muted:#a1a6b1;--line:#292e38;--gold:#e8bd53;--gold2:#f3d27c;--shadow:0 18px 50px rgba(0,0,0,.22)}
 :root[data-theme="light"]{color-scheme:light;--bg:#f5f6f8;--surface:#fff;--surface2:#eef0f4;--text:#17191e;--muted:#687080;--line:#dfe2e8;--gold:#a87508;--gold2:#c18b19;--shadow:0 16px 40px rgba(24,32,48,.09)}
@@ -134,7 +180,7 @@ export default {
 <section class="feature-section" id="genres"><div class="section-heading"><div><h2>Browse genres</h2><p class="muted">Explore music by style.</p></div></div><div id="genreChips" class="chip-row"></div></section>
 <section class="feature-section" id="playlists"><div class="section-heading"><div><h2>Your playlists</h2><p class="muted">Create playlists on this device.</p></div><button id="createPlaylist" type="button">＋ New playlist</button></div><div id="playlistGrid" class="mini-grid"></div></section>
 <section class="feature-section" id="favourites"><div class="section-heading"><div><h2>Your favourites ♥</h2><p class="muted">Songs you have saved.</p></div></div><div id="favouriteGrid" class="mini-grid"></div></section>
-<section id="about" class="panel"><h2>About Smoke Sounds</h2><p class="muted">Smoke Sounds is a home for discovering and sharing music. Explore the catalogue, listen online and download published tracks for free. Music belongs to the people who make it and the people who love it. Smoke Sounds was founded by <a href="https://dankenotc.netlify.app/" target="_blank" rel="noopener noreferrer">Chushi Danken</a>. Visit his <a href="https://dankenotc.netlify.app/" target="_blank" rel="noopener noreferrer">official portfolio</a> to learn more about the founder.</p></section>
+<section id="about" class="panel"><h2>About Smoke Sounds</h2><p class="muted"><strong>Smoke Sounds is a Zambian independent music platform founded by <a href="https://dankenotc.netlify.app/" target="_blank" rel="noopener noreferrer">Chushi Danken</a>.</strong> The platform helps listeners discover independent music, listen to tracks online and download published songs for free.</p><p class="muted">Smoke Sounds exists to make independent music easier to discover and enjoy. Listeners can explore the music catalogue, find artists and genres, and support the people creating new sounds. Smoke Sounds is an independent Zambian music project founded by Chushi Danken.</p><p class="muted">Learn more about the founder on <a href="https://dankenotc.netlify.app/" target="_blank" rel="noopener noreferrer">Chushi Danken’s official portfolio</a>, or follow <a href="https://www.youtube.com/@smokesounds123" target="_blank" rel="noopener noreferrer">Smoke Sounds on YouTube</a>.</p></section>
 <section id="adminPanel" class="panel hidden"><h2>Administrator Dashboard</h2><p class="muted">Upload music to publish it automatically on Smoke Sounds.</p><div id="loginArea"><label>Email address</label><input id="emailInput" type="email" placeholder="Email address"><label>Password</label><input id="passwordInput" type="password" placeholder="Password"><button id="loginButton">Login</button></div><div id="uploadArea" class="hidden"><h3>Overview</h3><div id="adminStats" class="stat-grid"></div><p class="muted">Logged in as <span id="loggedEmail"></span></p><button id="logoutButton" class="secondary">Logout</button><hr style="margin:20px 0"><h3>Upload a song</h3><label>Song title</label><input id="songTitle" placeholder="Enter song title"><label>Artist name</label><input id="artistName" placeholder="Enter artist name"><label>Genre (optional)</label><input id="songGenre" placeholder="e.g. Zed Music, Hip-hop, Gospel"><label>Description</label><textarea id="songDescription" rows="3" placeholder="Tell listeners about this song"></textarea><label>MP3 audio file (maximum 20 MB)</label><input id="audioFile" type="file" accept=".mp3,audio/mpeg"><label>Cover artwork (maximum 5 MB)</label><input id="coverFile" type="file" accept="image/*"><button id="uploadButton">Upload and Publish</button><p id="uploadStatus" class="status" role="status" aria-live="polite"></p><hr style="margin:24px 0"><h3>Manage published music</h3><p class="muted">Edit track titles or remove a published track. Storage cleanup follows the database permission rules.</p><div id="manageTracks" class="manage-list"><p class="muted">Log in to manage published tracks.</p></div></div><p id="loginStatus" class="status"></p></section>
 </main>
 <footer><div class="footer-links"><a href="#home">Home</a><a href="#music">Explore music</a><a href="#artists">Artists</a><a href="#about">About</a><a href="https://www.youtube.com/@smokesounds123" target="_blank" rel="noopener noreferrer">YouTube</a><a href="https://dankenotc.netlify.app/" target="_blank" rel="noopener noreferrer">Founder portfolio</a></div>© 2026 <strong>Smoke Sounds</strong>. A home for fresh sounds. Founded by <a href="https://dankenotc.netlify.app/" target="_blank" rel="noopener noreferrer">Chushi Danken</a>.</footer>
