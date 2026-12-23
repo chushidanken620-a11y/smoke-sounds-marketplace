@@ -1,27 +1,28 @@
-SMOKE SOUNDS - FEATURE UPGRADE
+SMOKE SOUNDS — PROFESSIONAL UPGRADE
 
-Files:
-- index.js: Updated Cloudflare Worker website.
+Deployment files:
+- index.js: Cloudflare Worker and website application.
+- wrangler.jsonc: Cloudflare Workers configuration.
 
-Install:
-1. Back up your current index.js first.
-2. Replace the existing index.js in your GitHub repository with this one.
-3. Commit/push the change and wait for Cloudflare deployment.
-4. Keep the existing Cloudflare Production variables:
-   SUPABASE_URL
-   SUPABASE_PUBLISHABLE_KEY
-5. Do not change or delete your Supabase project, storage buckets, tables, or existing songs.
+IMPORTANT: Back up the currently deployed index.js before replacing it. Keep the existing Supabase project, database tables, storage buckets, songs, artwork, and Cloudflare production variables.
 
-Included:
-- Artist directory generated from published track data.
-- Trending list based on plays recorded on the current browser/device.
-- Genre browse/filter (new uploads can include a genre).
-- Device-local favourites, recently played, and playlists.
-- Player shuffle, repeat, and playlist queue.
-- Download and play counters in the current browser/device.
-- Admin overview cards based on locally recorded usage.
-- Mobile menu closes when clicking outside, selecting a link, or pressing Escape.
+Required Cloudflare Worker variables:
+- SUPABASE_URL
+- SUPABASE_PUBLISHABLE_KEY
 
-Important limitations:
-- Favourites, playlists, recently played, and usage counters are stored in that visitor's browser. They are not synced across devices and do not represent global site-wide analytics.
-- Artist pages are currently directory/filter views built from the artist names already stored with tracks. Full editable artist biographies, profile photos, and globally shared analytics require a confirmed artists-table schema and database changes. This upgrade intentionally avoids altering your existing database.
+Included in this upgrade:
+- Existing catalogue, streaming, signed audio URLs, downloads, favourites, playlists, genre filters, search, and theme support retained.
+- Recently Played removed from the interface and application state.
+- Latest releases section.
+- Player artwork and improved playback error feedback.
+- Founder portfolio and Smoke Sounds YouTube links.
+- Admin published-track title editing and deletion controls (subject to Supabase RLS/storage permissions).
+- Improved accessibility focus styles and management layout.
+- Sitemap and robots.txt endpoints retained with explicit content types.
+
+Data and compatibility notes:
+- The current app uses public.tracks fields including audio_path, cover_path, artist_id, status, title, description, and created_at. Do not rename these columns for this deployment.
+- Artist names and genres are currently parsed from the existing track description format. Full biography editing requires verifying the actual artists table columns before implementing writes.
+- Favourites, playlists, and listening/download counters are device-local. Local counters are not global analytics.
+- Admin track editing/deletion depends on Supabase Row Level Security policies. Storage object cleanup also depends on storage permissions.
+- This package has not been deployed. Test in a preview or after deployment before treating features as live.
